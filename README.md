@@ -29,4 +29,4 @@ GitHub Pages: `https://dcquan97.github.io/Petroleum-Engineering/`
 
 ## Author
 
-Product Owner: **Phan Thanh Sơn** — Petroleum Engineering, UD–DUT
+Product Owner: **Đoàn Trung Quân** — Petroleum Engineering, UD–DUT
