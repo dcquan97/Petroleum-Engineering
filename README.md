@@ -11,13 +11,24 @@ This is a **static HTML demo** of a proposed English-language microsite to be ho
 ## Sections
 
 - **Hero** — positioning & key stats
-- **QS indicators** — 5 indicators the website must make visible (AR 40%, ER 30%, Citations 15%, H-index 15%, IRN)
+- **QS indicators** — indicators the website must make visible (AR, ER, Citations, H-index, IRN)
 - **Programme pillars** — process design, refining & gas, simulation, piping/corrosion, HSE, hydrogen & renewables
-- **Evidence layers** — 5 content layers + accessibility support layer
 - **Research** — publications, verified links, trends, H-index
-- **Sitemap** — 8 proposed content clusters
-- **Audiences** — scholars, universities, industry, students/alumni
-- **Roadmap** — 10-week implementation plan
+- **News & events** — posts (published only on public site)
+- **Admin** — content management dashboard (see below)
+- **Contact** — inquiry form
+
+## Admin (`/#/admin`)
+
+A built-in demo admin panel for content management, accessible at `https://dcquan97.github.io/Petroleum-Engineering/#/admin`:
+
+- **Dashboard** — KPIs (total posts, published, drafts, words), posts per month, by type, recent activity
+- **Posts** — search + filter by status/type, CRUD (edit / publish / unpublish / duplicate / delete)
+- **New post** — editor with live preview
+- **Site info** — logo, banner, headline, SEO (admin only)
+- **Account settings** — profile, avatar, sign-in activity, team & permissions
+
+> **Demo mode:** the admin currently stores data in the browser's `localStorage` (sample seed data, per-visitor). It is a UI demo for review/sign-off. After approval, the storage shim is swapped for a real backend (Firestore/API) — the data API (`collection.onSnapshot`, `doc.get/set/update/delete`) is kept unchanged to make the swap trivial.
 
 ## Run locally
 
