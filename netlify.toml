@@ -6,10 +6,7 @@
 [build.environment]
   NODE_VERSION = "24.11.1"
   NITRO_PRESET = "netlify"
-  CMS_FRONTEND_PREVIEW = "true"
-  NUXT_PUBLIC_ALLOW_INDEXING = "false"
-  NUXT_ADMIN_ENABLED = "false"
-  NUXT_PUBLIC_CONTENT_ENABLED = "false"
+  CMS_STAGING_CANDIDATE = "true"
 
 [[headers]]
   for = "/*"

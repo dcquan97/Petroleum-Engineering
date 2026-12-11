@@ -1,3 +1,4 @@
+import { cmsRuntime } from '../../../utils/cms-runtime'
 import { isMediaType, matchesMediaSignature, mediaLimit } from '#shared/website'
 import { siteSeo } from '#shared/site-seo'
 import { adminCookieHeader, adminPath, allowedAdminCookies, allowedAdminRequest, uploadLength } from '../../../utils/admin-boundary'
@@ -6,7 +7,7 @@ import { readBytes, readJson, upstreamOptions, upstreamOrigin } from '../../../u
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'cache-control', 'private, no-store')
   setResponseHeader(event, 'x-robots-tag', 'noindex, nofollow')
-  const config = useRuntimeConfig(event)
+  const config = cmsRuntime(useRuntimeConfig(event))
   const origin = siteSeo(config.adminOrigin, false).origin
   const upstream = upstreamOptions(config).origin
   if (!upstream || String(config.adminEnabled) !== 'true' || String(config.adminPreviewBlocked) === 'true' || !origin) {

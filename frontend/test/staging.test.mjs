@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { applyCmsBuildPolicy, resolveCmsBuild } from '../shared/staging.ts'
+import { upstreamOptions } from '../server/utils/api-upstream.ts'
+import { publishedSource } from '../server/utils/published-gateway.ts'
+import { siteSeo } from '../shared/site-seo.ts'
+
+const siteOrigin = 'https://cms.example.test'
+const apiOrigin = 'https://rails.example.test'
+const buildEnv = {
+  BRANCH: 'staging/netlify-cms-v1',
+  CONTEXT: 'branch-deploy',
+  CMS_STAGING_CANDIDATE: 'true',
+  CMS_STAGING_OPT_IN: 'true',
+  CMS_STAGING_SITE_ORIGIN: siteOrigin,
+  CMS_STAGING_API_ORIGIN: apiOrigin,
+}
+
+const runtime = {
+  stagingEnabled: true,
+  frontendPreview: false,
+  adminPreviewBlocked: false,
+  adminEnabled: true,
+  adminOrigin: siteOrigin,
+  apiUpstream: apiOrigin,
+  apiAllowInsecureHttp: false,
+  publicContentEnabled: true,
+  public: { siteOrigin, allowIndexing: false, indexingBlocked: false },
+}
+
+test('integration is bound to the exact staging branch, opt-in and deploy context', () => {
+  assert.deepEqual(resolveCmsBuild(buildEnv), { mode: 'staging', siteOrigin, apiOrigin })
+  assert.equal(resolveCmsBuild({ ...buildEnv, CONTEXT: 'production' }).mode, 'staging')
+  for (const overrides of [
+    { BRANCH: 'preview/netlify-v1' }, { BRANCH: 'main' }, { BRANCH: 'staging/netlify-cms-v1-other' },
+    { BRANCH: undefined }, { CONTEXT: 'deploy-preview' }, { CONTEXT: undefined },
+    { CMS_STAGING_CANDIDATE: undefined }, { CMS_STAGING_OPT_IN: undefined },
+    { CMS_STAGING_OPT_IN: 'yes' }, { CMS_FRONTEND_PREVIEW: 'true' },
+  ]) assert.deepEqual(resolveCmsBuild({ ...buildEnv, ...overrides }), { mode: 'preview' })
+
+  assert.deepEqual(resolveCmsBuild({ CMS_FRONTEND_PREVIEW: 'true' }), { mode: 'preview' })
+  assert.deepEqual(resolveCmsBuild({}), { mode: 'standard' })
+})
+
+test('both origins must be distinct canonical HTTPS DNS origins', () => {
+  for (const origin of [
+    undefined, 'http://rails.example.test', 'https://rails.example.test/',
+    'https://rails.example.test:443', 'https://rails.example.test:0',
+    'https://rails.example.test/?q=1', 'https://rails.example.test/#part',
+    'https://rails.example.test/base', 'https://127.0.0.1', 'https://[::1]',
+    'https://user@rails.example.test', 'https://RAILS.example.test',
+  ]) {
+    assert.equal(resolveCmsBuild({ ...buildEnv, CMS_STAGING_API_ORIGIN: origin }).mode, 'preview')
+    assert.equal(resolveCmsBuild({ ...buildEnv, CMS_STAGING_SITE_ORIGIN: origin }).mode, 'preview')
+  }
+  assert.equal(resolveCmsBuild({ ...buildEnv, CMS_STAGING_API_ORIGIN: siteOrigin }).mode, 'preview')
+})
+
+test('preview and misconfigured staging runtime stay closed despite feature flags', () => {
+  const build = resolveCmsBuild(buildEnv)
+  const closed = [
+    applyCmsBuildPolicy({ mode: 'preview' }, runtime),
+    applyCmsBuildPolicy({ mode: 'standard' }, runtime),
+    ...[
+      { stagingEnabled: false }, { frontendPreview: true }, { adminPreviewBlocked: true },
+      { adminOrigin: 'https://elsewhere.example.test' }, { apiUpstream: 'http://backend:3000' },
+      { apiUpstream: 'https://elsewhere.example.test' }, { apiAllowInsecureHttp: true },
+      { public: { ...runtime.public, allowIndexing: true } },
+      { public: { ...runtime.public, siteOrigin: '' } },
+    ].map(changes => applyCmsBuildPolicy(build, { ...runtime, ...changes })),
+  ]
+  for (const config of closed) {
+    assert.equal(config.adminEnabled, false)
+    assert.equal(publishedSource(config).enabled, false)
+    assert.deepEqual(upstreamOptions(config), { origin: '', allowInsecureHttp: false })
+    assert.equal(config.public.indexingBlocked, true)
+  }
+})
+
+test('armed staging uses HTTPS only, independent feature flags and mandatory noindex', () => {
+  const build = resolveCmsBuild(buildEnv)
+  const active = applyCmsBuildPolicy(build, runtime)
+  assert.equal(active.adminEnabled, true)
+  assert.equal(active.adminOrigin, siteOrigin)
+  assert.equal(publishedSource(active).enabled, true)
+  assert.deepEqual(upstreamOptions(active), { origin: apiOrigin, allowInsecureHttp: false })
+  assert.equal(siteSeo(active.public.siteOrigin, true, active.public.indexingBlocked).indexable, false)
+
+  const disabled = applyCmsBuildPolicy(build, { ...runtime, adminEnabled: 'false', publicContentEnabled: false })
+  assert.equal(disabled.adminEnabled, false)
+  assert.equal(publishedSource(disabled).enabled, false)
+  const local = { ...runtime, stagingEnabled: false }
+  assert.equal(applyCmsBuildPolicy({ mode: 'standard' }, local), local)
+})

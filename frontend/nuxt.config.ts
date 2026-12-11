@@ -1,6 +1,8 @@
-import { isAdminPage, isFrontendPreviewBuild } from './shared/preview.ts'
+import { isAdminPage } from './shared/preview.ts'
+import { resolveCmsBuild } from './shared/staging.ts'
 
-const frontendPreview = isFrontendPreviewBuild(process.env)
+const cmsBuild = resolveCmsBuild(process.env)
+const frontendPreview = cmsBuild.mode === 'preview'
 const adminHeaders = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' }
 const adminPageRules = frontendPreview
   ? { headers: adminHeaders, redirect: { to: '/', statusCode: 302 } }
@@ -22,14 +24,18 @@ export default defineNuxtConfig({
       }
     },
   },
+  nitro: {
+    virtual: { '#cms-build-policy': `export default ${JSON.stringify(cmsBuild)}` },
+  },
   runtimeConfig: {
     frontendPreview,
+    stagingEnabled: false,
     apiUpstream: '',
     adminEnabled: false,
     adminPreviewBlocked: frontendPreview,
     adminOrigin: '',
     publicContentEnabled: false,
-    public: { siteOrigin: '', allowIndexing: false, indexingBlocked: frontendPreview },
+    public: { siteOrigin: cmsBuild.mode === 'staging' ? cmsBuild.siteOrigin : '', allowIndexing: false, indexingBlocked: cmsBuild.mode !== 'standard' },
     // Set only for the private Compose network or local development.
     apiAllowInsecureHttp: false,
   },

@@ -1,9 +1,10 @@
+import { cmsRuntime } from '../../../utils/cms-runtime'
 import { parsePublicWebsite } from '#shared/website'
 import { readJson, upstreamOrigin } from '../../../utils/api-upstream'
 import { publishedSource } from '../../../utils/published-gateway'
 
 export default defineEventHandler(async (event) => {
-  const source = publishedSource(useRuntimeConfig(event))
+  const source = publishedSource(cmsRuntime(useRuntimeConfig(event)))
   if (!source.enabled) return { settings: null }
 
   try {

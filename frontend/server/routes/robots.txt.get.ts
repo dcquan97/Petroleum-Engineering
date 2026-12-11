@@ -1,7 +1,8 @@
+import { cmsRuntime } from '../utils/cms-runtime'
 import { siteSeo } from '#shared/site-seo'
 
 export default defineEventHandler((event) => {
-  const { siteOrigin, allowIndexing, indexingBlocked } = useRuntimeConfig(event).public
+  const { siteOrigin, allowIndexing, indexingBlocked } = cmsRuntime(useRuntimeConfig(event)).public
   const seo = siteSeo(siteOrigin, allowIndexing, indexingBlocked)
   setResponseHeader(event, 'content-type', 'text/plain; charset=utf-8')
   setResponseHeader(event, 'cache-control', 'no-store')

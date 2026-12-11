@@ -1,9 +1,10 @@
+import { cmsRuntime } from '../../../../utils/cms-runtime'
 import { matchesMediaSignature, mediaLimit, mediaPath } from '#shared/website'
 import { readBytes, upstreamOrigin } from '../../../../utils/api-upstream'
 import { publishedSource } from '../../../../utils/published-gateway'
 
 export default defineEventHandler(async (event) => {
-  const source = publishedSource(useRuntimeConfig(event))
+  const source = publishedSource(cmsRuntime(useRuntimeConfig(event)))
   const path = mediaPath(getRouterParam(event, 'key'))
   setResponseHeader(event, 'cache-control', 'no-store')
   if (!source.enabled || !path) throw createError({ statusCode: 404 })
