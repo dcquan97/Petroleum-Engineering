@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { test } from 'node:test'
+import { homeCopy, sections } from '../app/utils/public-copy.ts'
+import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
+import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
+
+test('every public route has a Nuxt page, English copy and a matching legacy route', () => {
+  assert.equal(Object.keys(publicPaths).length, 11)
+  for (const [key, path] of Object.entries(publicPaths)) {
+    assert.equal(legacyDestination(`#${path}`), path)
+    const page = key === 'home' ? 'index.vue' : key === 'news' ? 'news/index.vue' : `${key}.vue`
+    const source = readFileSync(new URL(`../app/pages/${page}`, import.meta.url), 'utf8')
+    if (key === 'home') {
+      assert.match(source, /usePublicSeo/)
+      assert.ok(homeCopy.description)
+    } else {
+      assert.ok(source.includes(`section="${key}"`))
+      assert.ok(sections[key].title && sections[key].description)
+      if (sections[key].collection) assert.match(sections[key].empty, /published/i)
+    }
+  }
+  assert.equal(legacyDestination('#/admin'), '/admin')
+  assert.equal(legacyDestination('#/post-legacy-id'), '/news/legacy-id')
+  assert.equal(postPath('legacy-id'), '/news/legacy-id')
+  assert.equal(postPath('legacy/id'), undefined)
+  assert.match(readFileSync(new URL('../app/pages/news/[slug].vue', import.meta.url), 'utf8'), /noindex: !record.value/)
+  for (const hash of ['#main-content', '#//example.test', '#/post-../admin', '#/post-a%2Fb', '#/contact?redirect=/admin']) {
+    assert.equal(legacyDestination(hash), undefined)
+  }
+})
+
+test('indexing requires an explicit flag and HTTPS origin; sitemap excludes private routes', () => {
+  const origin = 'https://site.example.test'
+  assert.deepEqual(siteSeo('', true), { origin: undefined, indexable: false })
+  assert.deepEqual(siteSeo(origin, false), { origin, indexable: false })
+  assert.deepEqual(siteSeo(origin, 'true'), { origin, indexable: true })
+  assert.deepEqual(siteSeo(origin, 'true', true), { origin, indexable: false })
+  for (const invalid of ['http://site.example.test', `${origin}/path`, `${origin}/?query=1`, 'https://name@site.example.test']) {
+    assert.equal(siteSeo(invalid, true).indexable, false)
+  }
+
+  assert.equal(canonicalUrl(origin, '/programme'), `${origin}/programme`)
+  assert.equal(canonicalUrl(undefined, '/programme'), undefined)
+  assert.equal(canonicalUrl(origin, '//example.test'), undefined)
+  assert.equal(canonicalUrl(origin, '/news?draft=true'), undefined)
+  const map = sitemapXml(origin, ['reviewed-record', '/admin', 'reviewed-record'])
+  assert.equal((map.match(/<loc>/g) ?? []).length, 12)
+  assert.ok(map.includes(`${origin}/news/reviewed-record`))
+  assert.doesNotMatch(map, /\/admin|\/status/)
+})
+
+test('Vue public surfaces render text via interpolation and provide an unavailable state', () => {
+  for (const relative of ['../app/pages', '../app/components', '../app/layouts']) {
+    const base = new URL(`${relative}/`, import.meta.url)
+    for (const name of readdirSync(base, { recursive: true })) {
+      if (name.endsWith('.vue')) {
+        assert.doesNotMatch(readFileSync(new URL(name, base), 'utf8'), /\bv-html\b|\.innerHTML\b/)
+      }
+    }
+  }
+  const section = readFileSync(new URL('../app/components/PublicSection.vue', import.meta.url), 'utf8')
+  assert.match(section, /data\?\.state === 'unavailable' \? publicUi\.unavailable : section\.empty/)
+  assert.equal(sections.contact.collection, undefined)
+  assert.match(sections.contact.description, /unavailable/)
+})

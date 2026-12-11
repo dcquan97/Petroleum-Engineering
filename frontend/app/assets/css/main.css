@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --color-petroleum-navy: #0b2a43;
+  --color-petroleum-deep: #071521;
+  --color-petroleum-blue: #176782;
+  --color-petroleum-cyan: #76d9e7;
+  --color-petroleum-orange: #f28c28;
+  --color-petroleum-paper: #faf6ef;
+  --color-petroleum-line: #c8d8e4;
+}
+
+.site-shell { @apply flex min-h-screen flex-col bg-petroleum-paper text-petroleum-deep; }
+.site-shell a:focus-visible, .site-shell summary:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.site-container { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+.site-main { @apply flex-1; }
+.site-main:focus { outline: none; }
+.site-header, .site-footer { @apply bg-petroleum-navy text-white; }
+.site-footer a:hover { @apply underline; }
+.brand-mark { @apply grid size-10 place-items-center rounded-md bg-petroleum-orange text-sm font-bold text-petroleum-deep; }
+.skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded focus:bg-white focus:p-3 focus:text-petroleum-navy; }
+.desktop-links { @apply border-t border-white/25 py-3 text-sm; }
+.desktop-links a, .mobile-links a { @apply rounded-sm hover:text-petroleum-cyan; }
+.desktop-links a[aria-current="page"], .mobile-links a[aria-current="page"] {
+  @apply font-semibold text-petroleum-cyan underline decoration-2 underline-offset-4;
+}
+.mobile-menu { @apply relative ml-auto; }
+.mobile-links {
+  @apply absolute right-0 z-20 mt-2 grid max-h-[70dvh] w-56 max-w-[calc(100vw-2.5rem)] gap-1 overflow-y-auto rounded-md border border-white/30 bg-petroleum-navy p-3 shadow-lg;
+}
+.mobile-links a { @apply flex min-h-11 items-center px-2 py-1.5; }
+.site-hero {
+  @apply bg-petroleum-deep text-white;
+  background-image: radial-gradient(ellipse at 90% 15%, #174963, transparent 65%);
+}
+.site-hero h1 { @apply max-w-4xl text-4xl font-semibold tracking-tight sm:text-6xl; }
+.site-hero p { @apply mt-5 max-w-2xl text-lg leading-relaxed text-petroleum-line; }
+.site-body { @apply py-10 sm:py-16; }
+.site-grid { @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3; }
+.site-card { @apply h-full rounded-lg border border-petroleum-line bg-white p-5 sm:p-6; }
+.site-card h2, .site-card h3 { @apply text-xl font-semibold tracking-tight; }
+.site-card p { @apply mt-2 leading-relaxed text-slate-700; }
+.site-text-link { @apply font-semibold text-petroleum-blue underline decoration-2 underline-offset-4; }
+.site-action { @apply inline-flex items-center rounded-md bg-petroleum-orange px-4 py-3 font-semibold text-petroleum-deep hover:bg-orange-300; }
+.site-secondary-action { @apply inline-flex items-center rounded-md border border-petroleum-line px-4 py-3 font-semibold text-white hover:bg-white/10; }
+
+.admin-shell { @apply min-h-screen bg-petroleum-paper text-petroleum-deep; overflow-wrap: anywhere; }
+.admin-shell :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.admin-heading { @apply text-2xl font-semibold tracking-tight sm:text-3xl; }
+.admin-nav { @apply inline-flex min-h-11 items-center rounded-md border border-white/35 px-3 py-2 text-sm text-white; }
+.admin-nav[aria-current="page"] { @apply underline underline-offset-4; }
+.admin-panel { @apply min-w-0 space-y-4 rounded-lg border border-petroleum-line bg-white p-4 sm:p-6; }
+.admin-form { @apply grid min-w-0 gap-4; }
+.admin-form label { @apply grid min-w-0 gap-1 font-semibold; }
+.admin-form :is(input, select, textarea) {
+  @apply min-h-11 min-w-0 w-full rounded-md border border-slate-500 bg-white px-3 py-2 font-normal;
+}
+.admin-button { @apply inline-flex min-h-11 w-fit max-w-full items-center rounded-md bg-petroleum-navy px-4 py-2 text-left font-semibold text-white disabled:opacity-60; }
+.admin-shell [role="alert"] { @apply font-semibold text-red-800; }
+.admin-shell summary { @apply min-h-11 cursor-pointer py-2; }
+.site-shell { overflow-wrap: anywhere; }

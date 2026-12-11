@@ -1,0 +1,17 @@
+[build]
+  base = "frontend"
+  command = "npm ci --include=dev && npm run build && test -d dist"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24.11.1"
+  NITRO_PRESET = "netlify"
+  CMS_FRONTEND_PREVIEW = "true"
+  NUXT_PUBLIC_ALLOW_INDEXING = "false"
+  NUXT_ADMIN_ENABLED = "false"
+  NUXT_PUBLIC_CONTENT_ENABLED = "false"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

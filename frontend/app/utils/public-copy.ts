@@ -1,0 +1,111 @@
+import type { Collection } from '../../shared/public-content.ts'
+import type { PublicPage } from '../../shared/site-routes.ts'
+
+type SectionCopy = {
+  title: string
+  description: string
+  topics?: { title: string, description: string }[]
+  collection?: Collection
+  empty?: string
+}
+
+export const homeCopy = {
+  title: 'Petroleum Engineering',
+  description: 'Explore engineering concepts for fluids, energy and industrial processes, from fundamental principles to safe system design.',
+  programmeLink: 'Explore the programme',
+  studyLink: 'Study and admissions',
+  exploreTitle: 'Explore petroleum engineering',
+  topics: [
+    { page: 'programme', title: 'Programme overview', description: 'Explore the engineering concepts behind processing, transport and energy systems.' },
+    { page: 'research', title: 'Research', description: 'Browse reviewed research information as it becomes available.' },
+    { page: 'news', title: 'News and events', description: 'Find published notices and events as they become available.' },
+  ],
+} as const satisfies { topics: readonly { page: PublicPage, title: string, description: string }[], [key: string]: unknown }
+
+export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
+  about: {
+    title: 'About',
+    description: 'Petroleum engineering brings together fluid mechanics, thermodynamics and systems design to study how energy and materials move through industrial processes.',
+    topics: [
+      { title: 'Engineering fundamentals', description: 'Use physical principles and quantitative models to reason about fluids, heat and materials.' },
+      { title: 'Design and responsibility', description: 'Consider safety, reliability and environmental impact in engineering decisions.' },
+    ],
+  },
+  programme: {
+    title: 'Programme',
+    description: 'Explore core concepts in petroleum engineering and their connections to industrial systems. The topics below describe the discipline in general.',
+    collection: 'programme',
+    empty: 'No reviewed programme information has been published.',
+    topics: [
+      { title: 'Process design', description: 'Apply mass and energy balances to understand process flows.' },
+      { title: 'Fluids and transport', description: 'Study fluid behaviour, pressure losses and flow through pipes and equipment.' },
+      { title: 'Refining and gas processing', description: 'Explore principles of separation, treatment and conversion.' },
+      { title: 'Simulation and analysis', description: 'Use models to explore how operating conditions affect system performance.' },
+      { title: 'Materials and safety', description: 'Consider corrosion, containment and methods for assessing industrial hazards.' },
+      { title: 'Energy systems', description: 'Explore how energy efficiency and lower-carbon technologies influence engineering choices.' },
+    ],
+  },
+  study: {
+    title: 'Study',
+    description: 'Explore the scientific and mathematical foundations relevant to petroleum engineering.',
+    topics: [
+      { title: 'Preparing to study', description: 'Mathematics, physics and chemistry provide a starting point for learning about engineering systems.' },
+      { title: 'Admissions information', description: 'Approved entry requirements, dates and application instructions are currently unavailable.' },
+    ],
+  },
+  research: {
+    title: 'Research',
+    description: 'Browse reviewed research themes and publications when they are available.',
+    collection: 'research',
+    empty: 'No reviewed research items have been published.',
+  },
+  people: {
+    title: 'People',
+    description: 'Find published profiles in the petroleum engineering directory.',
+    collection: 'people',
+    empty: 'No reviewed profiles have been published.',
+  },
+  global: {
+    title: 'Global collaboration',
+    description: 'Find published information about international collaboration and exchanges.',
+    collection: 'global',
+    empty: 'No reviewed collaboration information has been published.',
+  },
+  alumni: {
+    title: 'Alumni',
+    description: 'Find published alumni stories and notices.',
+    collection: 'alumni',
+    empty: 'No reviewed alumni items have been published.',
+  },
+  news: {
+    title: 'News and events',
+    description: 'Read published announcements and event information.',
+    collection: 'news',
+    empty: 'No reviewed news or events have been published.',
+  },
+  impact: {
+    title: 'Impact',
+    description: 'Find reviewed information about the outcomes and impact of petroleum engineering activity.',
+    collection: 'impact',
+    empty: 'No reviewed impact information has been published.',
+  },
+  contact: {
+    title: 'Contact',
+    description: 'Online inquiries and approved contact details are currently unavailable.',
+  },
+}
+
+export const publicUi = {
+  nav: 'Main navigation',
+  contactInformation: 'Contact information for this website.',
+  contactLink: 'Visit the contact page',
+  menu: 'Menu',
+  unavailable: 'Published information is temporarily unavailable.',
+  source: 'View source',
+  academicDetails: 'Details',
+  evidenceReviewed: 'Evidence reviewed',
+  postMissing: 'Article not found',
+  postMissingDescription: 'This article is unavailable or has not been published.',
+  postUnavailable: 'Article temporarily unavailable',
+  backToNews: 'Back to news',
+}
