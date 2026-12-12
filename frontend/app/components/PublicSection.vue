@@ -24,14 +24,35 @@ usePublicSeo(() => ({
 
 <template>
   <div>
-    <section class="site-hero">
-      <div class="site-container py-12 sm:py-18">
+    <section class="site-container site-body" :class="{ 'narrow-container': props.section === 'contact' }">
+      <div>
         <h1>{{ section.title }}</h1>
         <p>{{ description }}</p>
       </div>
     </section>
 
-    <div v-if="section.topics || section.collection || contact?.contact_url || page?.state === 'ready'" class="site-container site-body space-y-6">
+    <div class="site-container space-y-6 pb-10" :class="{ 'narrow-container': props.section === 'contact' }">
+      <div v-if="props.section === 'about'" class="space-y-3">
+        <h2>Quality &amp; recognition</h2>
+        <table class="site-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">QS World University Rankings by Subject</th><td>To be verified</td></tr>
+            <tr><th scope="row">Programme accreditation</th><td>To be verified</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="props.section === 'programme'" class="space-y-3">
+        <table class="site-table">
+          <thead><tr><th scope="col">Stage</th><th scope="col">Focus</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Foundations</th><td>Mathematics, chemistry, thermodynamics and fluid mechanics</td></tr>
+            <tr><th scope="row">Applied engineering</th><td>Process design, refining and gas, simulation and HSE</td></tr>
+            <tr><th scope="row">Project work</th><td>Internship and capstone concepts</td></tr>
+          </tbody>
+        </table>
+        <p class="site-note">Illustrative outline. Refer to published programme information for an approved curriculum.</p>
+      </div>
       <a v-if="contact?.contact_url" :href="contact.contact_url" rel="noreferrer" class="site-text-link inline-flex min-h-11 items-center">
         {{ publicUi.contactLink }}
       </a>
@@ -40,7 +61,19 @@ usePublicSeo(() => ({
         <p>{{ page.record.summary }}</p>
         <p v-for="(paragraph, index) in page.record.paragraphs" :key="index">{{ paragraph }}</p>
       </article>
-      <ul v-if="section.topics" class="site-grid">
+      <template v-if="props.section === 'study'">
+        <CompetencyCards />
+        <CareerPathways />
+      </template>
+      <section v-if="props.section === 'global'">
+        <h2>Ways to work with us</h2>
+        <ul class="site-grid">
+          <li class="site-card"><h3>Propose a joint project</h3><p>Research, joint courses and academic visits.</p></li>
+          <li class="site-card"><h3>Offer an internship</h3><p>Placements and capstone topics.</p></li>
+          <li class="site-card"><h3>Join an advisory discussion</h3><p>Discuss skills and curriculum priorities.</p></li>
+        </ul>
+      </section>
+      <ul v-if="section.topics && props.section !== 'programme'" class="site-grid">
         <li v-for="topic in section.topics" :key="topic.title" class="site-card">
           <h2>{{ topic.title }}</h2>
           <p>{{ topic.description }}</p>
@@ -48,9 +81,20 @@ usePublicSeo(() => ({
       </ul>
 
       <template v-if="section.collection">
-        <ul v-if="data?.state === 'ready'" class="site-grid">
+        <ResearchEvidence v-if="props.section === 'research'" :records="data?.records ?? []" />
+        <ul v-if="props.section === 'impact' && data?.state === 'ready'" class="site-ledger">
+          <li v-for="record in data.records" :key="record.slug">
+            <strong>{{ record.title }}</strong><span>{{ record.academic?.detail }} · {{ record.summary }}</span>
+            <span v-if="record.academic">
+              Reviewed <time :datetime="record.academic.reviewedAt">{{ record.academic.reviewedAt.slice(0, 10) }}</time>
+              <a v-if="record.sourceUrl" :href="record.sourceUrl" rel="noreferrer" class="site-text-link block">{{ record.academic.evidenceSource }}</a>
+            </span>
+          </li>
+        </ul>
+        <ul v-else-if="props.section !== 'research' && data?.state === 'ready'" class="site-grid">
           <li v-for="record in data.records" :key="`${record.academic?.kind ?? 'general'}:${record.slug}`" class="site-card">
             <p v-if="record.academic" class="text-sm font-semibold">{{ academicNames[record.academic.kind] }}</p>
+            <p v-else-if="section.collection === 'news'"><time :datetime="record.publishedAt">{{ record.publishedAt.slice(0, 10) }}</time></p>
             <h2>
               <NuxtLink v-if="section.collection === 'news'" :to="postPath(record.slug) ?? publicPaths.news" class="site-text-link">
                 {{ record.title }}
@@ -71,7 +115,7 @@ usePublicSeo(() => ({
             </a>
           </li>
         </ul>
-        <p v-else class="site-card">
+        <p v-if="data?.state !== 'ready'" class="site-note">
           {{ data?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>

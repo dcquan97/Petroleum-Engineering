@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test'
+
+const widths = [320, 390, 768, 1024, 1440]
+const routes = ['/', '/about', '/programme', '/study', '/research', '/people', '/global', '/alumni', '/news', '/impact', '/contact']
+
+test('parity layout keeps the original hero, competency cards and navigation across public routes', async ({ page }) => {
+  test.setTimeout(180_000)
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 920 })
+    for (const path of routes) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+    }
+    await page.goto('/')
+    await expect(page.getByRole('img', { name: /process plant/ })).toBeVisible()
+    await expect(page.locator('.competency-card')).toHaveCount(6)
+    if (width <= 760) {
+      const toggle = page.getByRole('button', { name: 'Menu' })
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await toggle.click()
+      const primary = page.getByRole('navigation', { name: 'Main navigation' })
+      const link = primary.getByRole('link').first()
+      await expect(link).toBeVisible()
+      await link.focus()
+      await page.keyboard.press('Escape')
+      await expect(toggle).toBeFocused()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.getByRole('navigation', { name: 'Contact and partnership' })).toBeVisible()
+    }
+  }
+
+  await page.goto('/#/research')
+  await expect(page).toHaveURL(/\/research$/)
+  await expect(page.getByRole('heading', { name: 'Research & innovation' })).toBeVisible()
+})
+
+test('public palette follows OS and supports explicit light/dark across reloads', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  expect(await page.locator('html').evaluate(el => getComputedStyle(el).colorScheme)).toBe('dark')
+  const theme = page.getByLabel('Colour theme')
+  await theme.selectOption('light')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await theme.selectOption('dark')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})

@@ -1,0 +1,122 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+const publicRoutes = ['/', '/about', '/programme', '/study', '/research', '/people', '/global', '/alumni', '/news', '/impact', '/contact', '/status', '/news/non-existent-test-article']
+const widths = [320, 390, 768, 1024, 1440]
+
+async function fitsViewport(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+}
+
+test('public screens and the login form fit phone, tablet and desktop widths', async ({ page }) => {
+  test.setTimeout(180_000)
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 920 })
+    for (const path of [...publicRoutes, '/admin/login']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await fitsViewport(page)
+    }
+  }
+})
+
+test('anonymous browser cannot reach content, editor, guide or admin API', async ({ page, request }) => {
+  for (const path of ['/admin', '/admin/content', '/admin/content/new', '/admin/content/1', '/admin/guide']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/admin\/login$/)
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
+  }
+  expect((await request.get('/api/v1/admin/content')).status()).toBe(401)
+})
+
+test('publisher can draft, preview, publish, edit, unpublish and log out', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000)
+  const { CMS_E2E_WRITE, CMS_E2E_SITE, CMS_E2E_EMAIL, CMS_E2E_PASSWORD } = process.env
+  test.skip(CMS_E2E_WRITE !== 'true', 'Use an approved writable isolated test site.')
+  if (!CMS_E2E_SITE || !CMS_E2E_EMAIL || !CMS_E2E_PASSWORD) throw new Error('Missing isolated test credentials.')
+
+  const slug = `workflow-${randomUUID()}`
+  const guest = await browser.newContext({ baseURL })
+  try {
+    await page.goto('/admin/login')
+    await page.getByLabel('Mã site').fill(CMS_E2E_SITE)
+    await page.getByLabel('Email').fill(CMS_E2E_EMAIL)
+    await page.getByLabel('Mật khẩu').fill(CMS_E2E_PASSWORD)
+    await page.getByRole('button', { name: 'Đăng nhập' }).click()
+    await expect(page).toHaveURL(/\/admin\/content$/)
+    const session = (await page.context().cookies()).find(cookie => cookie.name === '__Host-cms-session')
+    expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' })
+
+    await page.getByRole('link', { name: 'Tổng quan', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible()
+    await expect(page.getByText('Tổng bài viết', { exact: true })).toBeVisible()
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 920 })
+      await fitsViewport(page)
+      await expect(page.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true })).toBeVisible()
+    }
+    await page.getByRole('link', { name: 'Hướng dẫn sử dụng' }).click()
+    await expect(page.getByRole('heading', { name: 'Hướng dẫn sử dụng' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tính năng đang chờ' })).toBeVisible()
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 920 })
+      await fitsViewport(page)
+    }
+
+    await page.getByRole('link', { name: 'Nội dung', exact: true }).click()
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 920 })
+      await fitsViewport(page)
+    }
+    await page.getByRole('link', { name: 'Tạo bản nháp' }).click()
+    await page.getByLabel('Slug bài viết').fill(slug)
+    await page.getByLabel('Tiêu đề').fill('Bài kiểm thử')
+    await page.getByLabel('Tóm tắt').fill('Tóm tắt kiểm thử')
+    await page.getByLabel('Nội dung văn bản').fill('Đoạn văn bản kiểm thử.')
+    await page.getByRole('button', { name: 'Lưu bản nháp' }).click()
+    await expect(page.getByRole('heading', { name: 'Sửa nội dung' })).toBeVisible()
+    const editorUrl = page.url()
+    expect((await guest.request.get(`/api/v1/public/news/${slug}`)).status()).toBe(404)
+    await page.getByRole('button', { name: 'Xem trước' }).click()
+    await expect(page.getByRole('heading', { name: 'Xem trước bản nháp riêng tư' })).toBeVisible()
+    await page.getByRole('button', { name: 'Lịch sử phiên bản' }).click()
+    await expect(page.getByRole('heading', { name: 'Lịch sử phiên bản' })).toBeVisible()
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 920 })
+      await fitsViewport(page)
+    }
+
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByRole('button', { name: 'Xuất bản', exact: true }).click()
+    await expect(page.getByRole('status')).toContainText('Đã xuất bản')
+    const publicPage = await guest.newPage()
+    await publicPage.goto(`/news/${slug}`)
+    await expect(publicPage.getByRole('heading', { name: 'Bài kiểm thử' })).toBeVisible()
+
+    await page.getByLabel('Tiêu đề').fill('Thay đổi trong bản nháp')
+    await page.getByRole('button', { name: 'Lưu bản nháp' }).click()
+    await expect(page.getByRole('status')).toContainText('Đã lưu bản nháp')
+    await publicPage.reload()
+    await expect(publicPage.getByRole('heading', { name: 'Bài kiểm thử' })).toBeVisible()
+    await page.getByRole('button', { name: 'Lịch sử phiên bản' }).click()
+    await page.getByText(/Bài kiểm thử · create/).click()
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByRole('button', { name: 'Khôi phục vào bản nháp' }).click()
+    await expect(page.getByRole('status')).toContainText('Đã khôi phục vào bản nháp')
+
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByRole('button', { name: 'Gỡ xuất bản' }).click()
+    await expect(page.getByRole('status')).toContainText('Đã gỡ xuất bản')
+    expect((await guest.request.get(`/api/v1/public/news/${slug}`)).status()).toBe(404)
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByRole('button', { name: 'Xóa bản nháp' }).click()
+    await expect(page).toHaveURL(/\/admin\/content$/)
+    await page.getByRole('button', { name: 'Đăng xuất' }).click()
+    await expect(page).toHaveURL(/\/admin\/login$/)
+    await page.goto(editorUrl)
+    await expect(page).toHaveURL(/\/admin\/login$/)
+  } finally {
+    await guest.close()
+  }
+})

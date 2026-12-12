@@ -4,8 +4,23 @@ const route = useRoute()
 const academic = computed(() => route.query.scope === 'academic')
 const error = ref('')
 const loggingOut = ref(false)
+const theme = useSiteTheme()
 useHead({ htmlAttrs: { lang: 'vi' } })
 useSeoMeta({ robots: 'noindex, nofollow' })
+const links = computed(() => [
+  { to: '/admin', label: 'Tổng quan', icon: '▦', current: route.path === '/admin' },
+  { to: '/admin/content', label: 'Nội dung', icon: '≡', current: route.path === '/admin/content' && !academic.value },
+  { to: '/admin/content/new', label: 'Bài viết mới', icon: '+', current: route.path === '/admin/content/new' },
+  { to: '/admin/content?scope=academic', label: 'Học thuật', icon: '◇', current: route.path === '/admin/content' && academic.value },
+  ...(identity.value?.role === 'site_admin' ? [{ to: '/admin/website', label: 'Website và menu', icon: '⚙', current: route.path === '/admin/website' }] : []),
+  { to: '/admin/media', label: 'Thư viện tệp', icon: '▤', current: route.path === '/admin/media' },
+  { to: '/admin/guide', label: 'Hướng dẫn sử dụng', icon: '?', current: route.path === '/admin/guide' },
+])
+const main = useTemplateRef<HTMLElement>('adminMain')
+watch(() => route.fullPath, async () => {
+  await nextTick()
+  if (!route.hash) main.value?.focus({ preventScroll: true })
+})
 
 async function logout() {
   if (loggingOut.value) return
@@ -24,28 +39,31 @@ async function logout() {
 </script>
 
 <template>
-  <div class="admin-shell">
+  <div class="admin-shell" :class="{ 'admin-authenticated': identity }">
     <a href="#admin-main" class="skip-link">Chuyển đến nội dung</a>
-    <header class="site-header">
-      <div class="site-container flex flex-wrap items-center justify-between gap-3 py-4">
-        <NuxtLink to="/">Petroleum Engineering</NuxtLink>
-        <nav v-if="identity" aria-label="Quản trị" class="flex flex-wrap gap-2">
-          <NuxtLink to="/admin/content" :aria-current-value="academic ? 'false' : 'page'" class="admin-nav">Nội dung</NuxtLink>
-          <NuxtLink :to="{ path: '/admin/content', query: { scope: 'academic' } }" :aria-current-value="academic ? 'page' : 'false'" class="admin-nav">Học thuật</NuxtLink>
-          <NuxtLink v-if="identity.role === 'site_admin'" to="/admin/website" class="admin-nav">Website và menu</NuxtLink>
-          <NuxtLink to="/admin/media" class="admin-nav">Thư viện tệp</NuxtLink>
-          <NuxtLink to="/admin/guide" class="admin-nav">Hướng dẫn sử dụng</NuxtLink>
-          <button type="button" class="admin-nav" :disabled="loggingOut" @click="logout">
-            {{ loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất' }}
-          </button>
-        </nav>
+    <aside v-if="identity" class="admin-sidebar">
+      <NuxtLink to="/" class="admin-sidebar-brand"><span class="brand-mark" aria-hidden="true">PE</span><strong>Petroleum Admin</strong></NuxtLink>
+      <nav aria-label="Quản trị">
+        <NuxtLink v-for="link in links" :key="link.to" :to="link.to" class="admin-nav" :aria-current="link.current ? 'page' : undefined" :aria-current-value="link.current ? 'page' : 'false'">
+          <span aria-hidden="true">{{ link.icon }}</span>{{ link.label }}
+        </NuxtLink>
+        <button type="button" class="admin-nav" :disabled="loggingOut" @click="logout">
+          <span aria-hidden="true">↪</span>{{ loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất' }}
+        </button>
+      </nav>
+      <small>{{ identity.site.name }} · {{ identity.role }}</small>
+    </aside>
+    <main id="admin-main" ref="adminMain" tabindex="-1" class="admin-main">
+      <div class="admin-context">
+        <NuxtLink v-if="!identity" to="/" class="site-text-link">Petroleum Engineering</NuxtLink>
+        <p v-else class="admin-mobile-context">{{ identity.site.name }} · {{ identity.role }}</p>
+        <label class="admin-theme"><span class="sr-only">Chủ đề màu</span>
+          <select v-model="theme" aria-label="Chủ đề màu">
+            <option value="system">Hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option>
+          </select>
+        </label>
       </div>
-    </header>
-    <div class="site-container">
-      <p v-if="identity" class="break-words pt-4 text-sm">{{ identity.site.name }} · {{ identity.role }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
-    </div>
-    <main id="admin-main" tabindex="-1" class="site-container py-6 sm:py-10">
       <slot />
     </main>
   </div>

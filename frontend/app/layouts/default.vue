@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { WebsiteDraft } from '#shared/website'
+import { publicPaths } from '#shared/site-routes'
+import { footerLinks } from '~/utils/parity-copy'
 import { copy } from '~/utils/messages'
 
 const website = useState<WebsiteDraft | null>('public-website', () => null)
@@ -31,10 +33,21 @@ watch(() => route.path, async () => {
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="site-container flex flex-wrap justify-between gap-3 py-6">
-        <NuxtLink to="/" class="font-semibold">{{ name }}</NuxtLink>
-        <NuxtLink to="/contact">{{ copy.contact }}</NuxtLink>
+      <div class="site-container">
+        <nav aria-label="Footer"><ul class="footer-links">
+          <li v-for="item in footerLinks" :key="item.page"><NuxtLink :to="publicPaths[item.page]">{{ item.label }}</NuxtLink></li>
+        </ul></nav>
+        <p>
+          <a v-if="website?.contact_url" :href="website.contact_url" rel="noreferrer">Contact</a>
+          <NuxtLink v-else to="/contact">Contact</NuxtLink>
+          · {{ name }}
+        </p>
+        <p>Institutional figures and profiles appear only after approval.</p>
       </div>
     </footer>
+    <nav class="site-mobile-cta" aria-label="Contact and partnership">
+      <NuxtLink to="/contact" class="site-secondary-action">Contact</NuxtLink>
+      <NuxtLink to="/global" class="site-action">Partner with us</NuxtLink>
+    </nav>
   </div>
 </template>

@@ -24,7 +24,7 @@ export const homeCopy = {
 
 export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   about: {
-    title: 'About',
+    title: 'About the programme',
     description: 'Petroleum engineering brings together fluid mechanics, thermodynamics and systems design to study how energy and materials move through industrial processes.',
     topics: [
       { title: 'Engineering fundamentals', description: 'Use physical principles and quantitative models to reason about fluids, heat and materials.' },
@@ -46,7 +46,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
     ],
   },
   study: {
-    title: 'Study',
+    title: 'Study with us',
     description: 'Explore the scientific and mathematical foundations relevant to petroleum engineering.',
     topics: [
       { title: 'Preparing to study', description: 'Mathematics, physics and chemistry provide a starting point for learning about engineering systems.' },
@@ -54,7 +54,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
     ],
   },
   research: {
-    title: 'Research',
+    title: 'Research & innovation',
     description: 'Browse reviewed research themes and publications when they are available.',
     collection: 'research',
     empty: 'No reviewed research items have been published.',
@@ -66,25 +66,25 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
     empty: 'No reviewed profiles have been published.',
   },
   global: {
-    title: 'Global collaboration',
+    title: 'Global & industry',
     description: 'Find published information about international collaboration and exchanges.',
     collection: 'global',
     empty: 'No reviewed collaboration information has been published.',
   },
   alumni: {
-    title: 'Alumni',
+    title: 'Students & alumni',
     description: 'Find published alumni stories and notices.',
     collection: 'alumni',
     empty: 'No reviewed alumni items have been published.',
   },
   news: {
-    title: 'News and events',
+    title: 'News & events',
     description: 'Read published announcements and event information.',
     collection: 'news',
     empty: 'No reviewed news or events have been published.',
   },
   impact: {
-    title: 'Impact',
+    title: 'Data & impact',
     description: 'Find reviewed information about the outcomes and impact of petroleum engineering activity.',
     collection: 'impact',
     empty: 'No reviewed impact information has been published.',

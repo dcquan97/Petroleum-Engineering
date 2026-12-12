@@ -3,68 +3,82 @@ import { isInternalTarget, mediaPath } from '#shared/website'
 import type { MenuEntry, WebsiteDraft } from '#shared/website'
 import { publicPaths } from '#shared/site-routes'
 import { copy } from '~/utils/messages'
-import { publicUi, sections } from '~/utils/public-copy'
+import { audienceLinks, navigationLabels } from '~/utils/parity-copy'
 
-const route = useRoute()
-const menu = useTemplateRef<HTMLDetailsElement>('menu')
 const props = defineProps<{ website: WebsiteDraft | null }>()
-const defaultLinks: MenuEntry[] = [
-  { target: publicPaths.home, label: copy.home, visible: true },
-  ...Object.entries(sections).map(([key, section]) => ({
-    target: publicPaths[key as keyof typeof sections],
-    label: section.title,
-    visible: true,
-  })),
-]
+const route = useRoute()
+const open = ref(false)
+const menuButton = useTemplateRef<HTMLButtonElement>('menuButton')
+const audience = useTemplateRef<HTMLDetailsElement>('audience')
+const theme = useSiteTheme()
+
+const defaultLinks: MenuEntry[] = (Object.keys(publicPaths) as (keyof typeof publicPaths)[])
+  .map(key => ({ target: publicPaths[key], label: navigationLabels[key], visible: true }))
 const links = computed(() => props.website?.menu ?? defaultLinks)
 const logo = computed(() => mediaPath(props.website?.logo_key))
 
-function currentPage(path: string) {
-  return path === route.path ? 'page' : undefined
+function closeMenu(restoreFocus = false) {
+  if (!open.value) return
+  open.value = false
+  if (restoreFocus) menuButton.value?.focus()
 }
 
-function closeMenu() {
-  if (menu.value) menu.value.open = false
-}
-
-function escapeMenu() {
-  if (!menu.value?.open) return
+watch(() => route.path, () => {
   closeMenu()
-  menu.value.querySelector('summary')?.focus()
-}
+  if (audience.value) audience.value.open = false
+})
 </script>
 
 <template>
-  <header class="site-header">
-    <div class="site-container flex flex-wrap items-center justify-between gap-4 py-5">
-      <NuxtLink to="/" class="inline-flex min-h-11 items-center gap-3 font-semibold tracking-tight">
-        <img v-if="logo" :src="logo" alt="" width="40" height="40" class="size-10 shrink-0 rounded object-contain">
-        <span v-else class="brand-mark shrink-0" aria-hidden="true">PE</span>
-        {{ website?.name || copy.siteName }}
-      </NuxtLink>
-      <details v-if="links.length" ref="menu" class="mobile-menu xl:hidden" @keydown.esc="escapeMenu">
-        <summary class="min-h-11 cursor-pointer rounded-md border border-white/35 px-3 py-2 font-semibold">
-          {{ publicUi.menu }}
-        </summary>
-        <nav :aria-label="publicUi.nav" class="mobile-links">
-          <NuxtLink
-            v-for="(link, index) in links"
-            :key="`${link.target}:${index}`"
-            :to="link.target" :external="!isInternalTarget(link.target)" :rel="isInternalTarget(link.target) ? undefined : 'noreferrer'"
-            :aria-current="currentPage(link.target)"
-            @click="closeMenu"
-          >
-            {{ link.label }}
-          </NuxtLink>
-        </nav>
+  <div class="site-topbar">
+    <div class="site-container site-topbar-inner">
+      <span>{{ website?.name || copy.siteName }}</span>
+      <details ref="audience" class="audience-menu">
+        <summary>I am / I want</summary>
+        <div class="audience-links">
+          <NuxtLink v-for="item in audienceLinks" :key="item.label" :to="publicPaths[item.page]">{{ item.label }}</NuxtLink>
+        </div>
       </details>
-    </div>
-    <nav v-if="links.length" :aria-label="publicUi.nav" class="desktop-links hidden xl:block">
-      <div class="site-container flex flex-wrap gap-x-5 gap-y-2">
-        <NuxtLink v-for="(link, index) in links" :key="`${link.target}:${index}`" :to="link.target" :external="!isInternalTarget(link.target)" :rel="isInternalTarget(link.target) ? undefined : 'noreferrer'" :aria-current="currentPage(link.target)">
-          {{ link.label }}
-        </NuxtLink>
+      <div class="site-topbar-options">
+        <span>English · Tiếng Việt (planned)</span>
+        <label class="theme-picker">
+          <span class="sr-only">Colour theme</span>
+          <select v-model="theme" aria-label="Colour theme">
+            <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+          </select>
+        </label>
       </div>
-    </nav>
+    </div>
+  </div>
+
+  <header class="site-header" @keydown.esc="closeMenu(true)">
+    <div class="site-container">
+      <div class="site-header-row">
+        <NuxtLink to="/" class="site-brand">
+          <img v-if="logo" :src="logo" alt="" width="42" height="42" class="brand-mark brand-image">
+          <span v-else aria-hidden="true" class="brand-mark">PE</span>
+          <span>{{ website?.name || copy.siteName }}</span>
+        </NuxtLink>
+        <div class="site-header-actions">
+          <NuxtLink to="/contact" class="site-secondary-action">Contact</NuxtLink>
+          <NuxtLink to="/global" class="site-action">Partner with us</NuxtLink>
+        </div>
+        <button v-if="links.length" ref="menuButton" type="button" class="site-secondary-action site-menu-toggle"
+          :aria-expanded="open" aria-controls="primary-navigation" @click="open = !open">
+          <span aria-hidden="true">☰</span> Menu
+        </button>
+      </div>
+      <nav v-if="links.length" id="primary-navigation" aria-label="Main navigation" class="site-primary-nav" :class="{ 'is-open': open }">
+        <ul>
+          <li v-for="(link, index) in links" :key="`${link.target}:${index}`">
+            <NuxtLink :to="link.target" :external="!isInternalTarget(link.target)"
+              :rel="isInternalTarget(link.target) ? undefined : 'noreferrer'"
+              :aria-current="route.path === link.target ? 'page' : undefined" @click="closeMenu()">
+              {{ link.label }}
+            </NuxtLink>
+          </li>
+        </ul>
+      </nav>
+    </div>
   </header>
 </template>

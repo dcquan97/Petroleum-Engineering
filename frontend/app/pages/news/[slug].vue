@@ -25,19 +25,16 @@ if (import.meta.server && !record.value) {
 </script>
 
 <template>
-  <article>
-    <header class="site-hero">
-      <div class="site-container py-12 sm:py-18">
-        <h1>{{ title }}</h1>
-        <p>{{ description }}</p>
-      </div>
-    </header>
-    <div class="site-container site-body">
-      <div v-if="record" class="mb-8 max-w-3xl space-y-5 leading-relaxed">
-        <p v-for="(paragraph, index) in record.paragraphs" :key="index">{{ paragraph }}</p>
+  <article class="site-container site-body">
+    <div class="mx-auto max-w-[760px] space-y-5">
+      <NuxtLink :to="publicPaths.news" class="site-text-link">← News &amp; events</NuxtLink>
+      <h1>{{ title }}</h1>
+      <p v-if="record"><time :datetime="record.publishedAt">{{ record.publishedAt.slice(0, 10) }}</time></p>
+      <p>{{ description }}</p>
+      <div v-if="record" class="space-y-5 leading-relaxed">
+        <p v-for="(paragraph, index) in record.paragraphs" :key="index" class="whitespace-pre-line">{{ paragraph }}</p>
         <a v-if="record.sourceUrl" :href="record.sourceUrl" class="site-text-link" rel="noreferrer">{{ publicUi.source }}</a>
       </div>
-      <NuxtLink :to="publicPaths.news" class="site-text-link">{{ publicUi.backToNews }}</NuxtLink>
     </div>
   </article>
 </template>

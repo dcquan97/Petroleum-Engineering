@@ -13,6 +13,7 @@ export type Item = ContentFields & {
   slug: string
   status: 'draft' | 'published'
   version: number
+  updatedAt?: string
   academicDetail?: string
   evidenceSource?: string
   sourceUrl?: string
