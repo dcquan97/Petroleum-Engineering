@@ -1,7 +1,7 @@
 import { collectionAcademicKinds } from '../../shared/academic.ts'
 import { parsePublishedList, parsePublishedPost } from '../../shared/public-content.ts'
 import type { Collection, ListResult, PostResult } from '../../shared/public-content.ts'
-import { isSlug } from '../../shared/site-routes.ts'
+import { isSlug } from '../../lib/site-routes.ts'
 import { readJson, upstreamOptions, upstreamOrigin } from './api-upstream.ts'
 
 type PublicUpstream = {
@@ -46,7 +46,7 @@ export async function loadPublicPost(config: PublicUpstream, slug: string, kind:
   try {
     const response = await fetchPublished(config, `/api/v1/public/${kind}/${slug}`)
     if (response.status === 200) {
-      const record = parsePublishedPost(await readJson(response, 128 * 1024), slug)
+      const record = parsePublishedPost(await readJson(response, 128 * 1024), slug, kind === 'pages')
       return record ? { state: 'ready', record } : { state: 'missing' }
     }
     void response.body?.cancel().catch(() => {})

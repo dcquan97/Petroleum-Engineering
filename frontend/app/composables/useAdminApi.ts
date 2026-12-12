@@ -23,8 +23,29 @@ export function adminError(error: unknown): string {
 
 export function useAdminApi() {
   const identity = useState<Identity | null>('cms-identity', () => null)
+  const generation = useState('cms-session-generation', () => 0)
   const csrf = useState('cms-csrf', () => '')
   const requestCookie = import.meta.server ? useRequestHeader('cookie') : undefined
+
+  function clearSession() {
+    if (identity.value || csrf.value) generation.value++
+    identity.value = null
+    csrf.value = ''
+  }
+
+  async function getPng(id: number, signal: AbortSignal) {
+    const started = generation.value
+    try {
+      const response = await $fetch<Blob, 'blob'>(`/api/v1/admin/media/${id}/file`, {
+        responseType: 'blob', retry: 0, cache: 'no-store', credentials: 'same-origin', signal,
+      })
+      if (started !== generation.value || !identity.value || response.type !== 'image/png') return
+      return response
+    } catch (error) {
+      if (started === generation.value && (error as { statusCode?: number }).statusCode === 401) clearSession()
+      throw error
+    }
+  }
 
   function refresh() {
     return request<SessionResponse>('session')
@@ -34,7 +55,13 @@ export function useAdminApi() {
     const headers = new Headers()
     if (requestCookie) headers.set('cookie', requestCookie)
     if (method !== 'GET') {
-      if (!csrf.value) await refresh()
+      if (!csrf.value) {
+        const previous = identity.value
+        await refresh()
+        if (previous && (previous.site.slug !== identity.value?.site.slug || previous.role !== identity.value?.role)) {
+          throw new Error('Session changed before request')
+        }
+      }
       if (upload) {
         headers.set('content-type', upload.type)
         headers.set('x-media-label', encodeURIComponent(upload.label))
@@ -44,22 +71,33 @@ export function useAdminApi() {
       headers.set('x-csrf-token', csrf.value)
     }
 
+    const started = generation.value
     try {
-      const result = await $fetch<T>(`/api/v1/admin/${path}`, { method, body, headers, credentials: 'same-origin', retry: 0 })
+      const result = await $fetch<T>(`/api/v1/admin/${path}`, { method, body, headers, credentials: 'same-origin', cache: 'no-store', retry: 0 })
+      if (started !== generation.value) throw new Error('Session changed during request')
       if (path === 'session') {
         if (!isSessionResponse(result)) throw new Error('Invalid session response')
-        identity.value = result.identity
-        if (import.meta.client) csrf.value = result.csrfToken
+        const previous = identity.value
+        const next = result.identity
+        if (previous?.site.slug !== next?.site.slug || previous?.role !== next?.role
+          || (import.meta.client && (method !== 'GET' || (csrf.value && csrf.value !== result.csrfToken)))) generation.value++
+        identity.value = next
+        if (import.meta.client) {
+          csrf.value = result.csrfToken
+          if (method !== 'GET' && typeof BroadcastChannel !== 'undefined') {
+            const channel = new BroadcastChannel('pe-cms-session')
+            channel.postMessage('changed')
+            channel.close()
+          }
+        }
       }
       return result as T
     } catch (error) {
-      if ((path === 'session' && method === 'GET') || (error as { statusCode?: number }).statusCode === 401) {
-        identity.value = null
-        csrf.value = ''
-      }
+      if (started === generation.value && ((path === 'session' && method === 'GET')
+        || (error as { statusCode?: number }).statusCode === 401)) clearSession()
       throw error
     }
   }
 
-  return { identity, refresh, request }
+  return { identity, generation, refresh, request, getPng, clearSession }
 }

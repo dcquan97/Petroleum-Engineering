@@ -1,4 +1,4 @@
-import { legacyDestination } from '#shared/site-routes'
+import { legacyDestination } from '~~/lib/site-routes'
 
 export default defineNuxtPlugin(() => {
   const router = useRouter()

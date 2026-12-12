@@ -1,6 +1,11 @@
+import { safeHttpsUrl } from '../lib/safe-url.ts'
+export { safeHttpsUrl } from '../lib/safe-url.ts'
 import { isAcademicKind } from './academic.ts'
 import type { AcademicKind } from './academic.ts'
-import { isSlug } from './site-routes.ts'
+import { isPublicPage, isSlug } from '../lib/site-routes.ts'
+
+import { parseVisualLayout } from '../lib/visual-page.ts'
+import type { VisualLayout } from '../lib/visual-page.ts'
 
 export const collections = ['research', 'programme', 'people', 'global', 'alumni', 'news', 'impact'] as const
 export type Collection = typeof collections[number]
@@ -11,6 +16,7 @@ export type PublicRecord = {
   summary: string
   publishedAt: string
   paragraphs: string[]
+  visualLayout?: VisualLayout
   sourceUrl?: string
   academic?: {
     kind: AcademicKind
@@ -26,16 +32,6 @@ export type PostResult =
 
 export function isCollection(value: unknown): value is Collection {
   return collections.some(collection => collection === value)
-}
-
-export function safeHttpsUrl(value: unknown): URL | undefined {
-  if (typeof value !== 'string' || value.length > 2048 || /[\s\u0000-\u001f\u007f\\]/.test(value) || !value.startsWith('https://')) return
-  try {
-    const url = new URL(value)
-    if (url.protocol === 'https:' && !url.username && !url.password) return url
-  } catch {
-    return
-  }
 }
 
 function safeText(value: unknown, limit: number): value is string {
@@ -56,7 +52,7 @@ function object(value: unknown): Record<string, unknown> | undefined {
     : undefined
 }
 
-export function parsePublishedRecord(value: unknown, now = Date.now()): PublicRecord | undefined {
+export function parsePublishedRecord(value: unknown, now = Date.now(), fixedPage = false): PublicRecord | undefined {
   const record = object(value)
   if (!record) return
   const { slug, title, summary, publishedAt, reviewedAt, status, verificationStatus } = record
@@ -86,6 +82,10 @@ export function parsePublishedRecord(value: unknown, now = Date.now()): PublicRe
       evidenceSource, reviewedAt,
     }
   }
+  if (fixedPage && isPublicPage(slug)) {
+    const visualLayout = parseVisualLayout(record.visualLayout, slug)
+    if (visualLayout) result.visualLayout = visualLayout
+  }
   return result
 }
 
@@ -103,7 +103,7 @@ export function parsePublishedList(value: unknown, allowedKinds?: readonly Acade
   return [...published.values()]
 }
 
-export function parsePublishedPost(value: unknown, slug: string): PublicRecord | undefined {
-  const record = parsePublishedRecord(object(value)?.record)
+export function parsePublishedPost(value: unknown, slug: string, fixedPage = false): PublicRecord | undefined {
+  const record = parsePublishedRecord(object(value)?.record, Date.now(), fixedPage)
   return record?.slug === slug && !record.academic ? record : undefined
 }

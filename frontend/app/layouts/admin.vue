@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const { identity, request } = useAdminApi()
+import { visualEditorLogoutEvent } from '~/composables/useVisualEditor'
+
+const { identity, request, refresh, clearSession } = useAdminApi()
 const route = useRoute()
 const academic = computed(() => route.query.scope === 'academic')
 const error = ref('')
@@ -9,6 +11,7 @@ useHead({ htmlAttrs: { lang: 'vi' } })
 useSeoMeta({ robots: 'noindex, nofollow' })
 const links = computed(() => [
   { to: '/admin', label: 'Tổng quan', icon: '▦', current: route.path === '/admin' },
+  { to: '/admin/pages', label: 'Quản lý trang', icon: '▣', current: route.path === '/admin/pages' || route.path.startsWith('/admin/pages/') },
   { to: '/admin/content', label: 'Nội dung', icon: '≡', current: route.path === '/admin/content' && !academic.value },
   { to: '/admin/content/new', label: 'Bài viết mới', icon: '+', current: route.path === '/admin/content/new' },
   { to: '/admin/content?scope=academic', label: 'Học thuật', icon: '◇', current: route.path === '/admin/content' && academic.value },
@@ -22,8 +25,33 @@ watch(() => route.fullPath, async () => {
   if (!route.hash) main.value?.focus({ preventScroll: true })
 })
 
+let sessionChannel: BroadcastChannel | undefined
+async function checkSession() {
+  if (!identity.value || document.visibilityState !== 'visible') return
+  try {
+    await refresh()
+  } catch {
+    // The API client clears a session that can no longer be verified.
+  }
+}
+onMounted(() => {
+  window.addEventListener('focus', checkSession)
+  if (typeof BroadcastChannel !== 'undefined') {
+    sessionChannel = new BroadcastChannel('pe-cms-session')
+    sessionChannel.onmessage = (event) => {
+      if (event.data !== 'changed' || !identity.value) return
+      clearSession()
+      void navigateTo('/admin/login', { replace: true })
+    }
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', checkSession)
+  sessionChannel?.close()
+})
+
 async function logout() {
-  if (loggingOut.value) return
+  if (loggingOut.value || !window.dispatchEvent(new Event(visualEditorLogoutEvent, { cancelable: true }))) return
   loggingOut.value = true
   error.value = ''
   try {

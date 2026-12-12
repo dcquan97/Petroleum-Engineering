@@ -1,0 +1,9 @@
+<% require "json" %>
+<% url_key = Rails.env.test? ? "CMS_TEST_DATABASE_URL" : "CMS_DATABASE_URL" %>
+<%= Rails.env %>:
+  adapter: postgresql
+  url: <%= ENV.fetch(url_key).to_json %>
+  pool: 5
+  connect_timeout: 2
+  variables:
+    statement_timeout: 2000

@@ -32,12 +32,16 @@ test('anonymous browser cannot reach content, editor, guide or admin API', async
 
 test('publisher can draft, preview, publish, edit, unpublish and log out', async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000)
+  page.setDefaultTimeout(10_000)
+  page.setDefaultNavigationTimeout(15_000)
   const { CMS_E2E_WRITE, CMS_E2E_SITE, CMS_E2E_EMAIL, CMS_E2E_PASSWORD } = process.env
   test.skip(CMS_E2E_WRITE !== 'true', 'Use an approved writable isolated test site.')
   if (!CMS_E2E_SITE || !CMS_E2E_EMAIL || !CMS_E2E_PASSWORD) throw new Error('Missing isolated test credentials.')
 
   const slug = `workflow-${randomUUID()}`
   const guest = await browser.newContext({ baseURL })
+  guest.setDefaultNavigationTimeout(15_000)
+  const adminNav = page.getByRole('navigation', { name: 'Quản trị', exact: true })
   try {
     await page.goto('/admin/login')
     await page.getByLabel('Mã site').fill(CMS_E2E_SITE)
@@ -48,15 +52,15 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     const session = (await page.context().cookies()).find(cookie => cookie.name === '__Host-cms-session')
     expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' })
 
-    await page.getByRole('link', { name: 'Tổng quan', exact: true }).click()
+    await adminNav.getByRole('link', { name: 'Tổng quan', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible()
     await expect(page.getByText('Tổng bài viết', { exact: true })).toBeVisible()
     for (const width of widths) {
       await page.setViewportSize({ width, height: 920 })
       await fitsViewport(page)
-      await expect(page.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true })).toBeVisible()
+      await expect(adminNav.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true })).toBeVisible()
     }
-    await page.getByRole('link', { name: 'Hướng dẫn sử dụng' }).click()
+    await adminNav.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Hướng dẫn sử dụng' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Tính năng đang chờ' })).toBeVisible()
     for (const width of widths) {
@@ -64,7 +68,8 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
       await fitsViewport(page)
     }
 
-    await page.getByRole('link', { name: 'Nội dung', exact: true }).click()
+    await adminNav.getByRole('link', { name: 'Nội dung', exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/content$/)
     for (const width of widths) {
       await page.setViewportSize({ width, height: 920 })
       await fitsViewport(page)
@@ -77,7 +82,7 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     await page.getByRole('button', { name: 'Lưu bản nháp' }).click()
     await expect(page.getByRole('heading', { name: 'Sửa nội dung' })).toBeVisible()
     const editorUrl = page.url()
-    expect((await guest.request.get(`/api/v1/public/news/${slug}`)).status()).toBe(404)
+    expect((await guest.request.get(`/api/v1/public/news/${slug}`, { timeout: 10_000 })).status()).toBe(404)
     await page.getByRole('button', { name: 'Xem trước' }).click()
     await expect(page.getByRole('heading', { name: 'Xem trước bản nháp riêng tư' })).toBeVisible()
     await page.getByRole('button', { name: 'Lịch sử phiên bản' }).click()
@@ -99,16 +104,19 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     await expect(page.getByRole('status')).toContainText('Đã lưu bản nháp')
     await publicPage.reload()
     await expect(publicPage.getByRole('heading', { name: 'Bài kiểm thử' })).toBeVisible()
+    await expect(publicPage.getByRole('heading', { name: 'Thay đổi trong bản nháp' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Lịch sử phiên bản' }).click()
-    await page.getByText(/Bài kiểm thử · create/).click()
+    const original = page.getByRole('listitem').filter({ has: page.locator('summary').filter({ hasText: /^Bài kiểm thử · create · #\d+$/ }) })
+    await original.locator('summary').click()
     page.once('dialog', dialog => dialog.accept())
-    await page.getByRole('button', { name: 'Khôi phục vào bản nháp' }).click()
+    await original.getByRole('button', { name: 'Khôi phục vào bản nháp', exact: true }).click()
     await expect(page.getByRole('status')).toContainText('Đã khôi phục vào bản nháp')
+    await expect(page.getByLabel('Tiêu đề')).toHaveValue('Bài kiểm thử')
 
     page.once('dialog', dialog => dialog.accept())
     await page.getByRole('button', { name: 'Gỡ xuất bản' }).click()
     await expect(page.getByRole('status')).toContainText('Đã gỡ xuất bản')
-    expect((await guest.request.get(`/api/v1/public/news/${slug}`)).status()).toBe(404)
+    expect((await guest.request.get(`/api/v1/public/news/${slug}`, { timeout: 10_000 })).status()).toBe(404)
     page.once('dialog', dialog => dialog.accept())
     await page.getByRole('button', { name: 'Xóa bản nháp' }).click()
     await expect(page).toHaveURL(/\/admin\/content$/)

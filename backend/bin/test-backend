@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+
+require_relative "../test/support/runner_preflight"
+
+abort "Usage: ruby bin/test-backend" unless ARGV.empty?
+begin
+  RunnerPreflight.validate!(ENV)
+rescue ArgumentError => error
+  abort error.message
+end
+
+Dir.chdir(File.expand_path("..", __dir__))
+abort "Gemfile.lock is required." unless File.file?("Gemfile.lock") && File.size?("Gemfile.lock")
+
+ENV["BUNDLE_GEMFILE"] = File.expand_path("Gemfile")
+ENV["BUNDLE_FROZEN"] = "true"
+ENV["BUNDLE_WITHOUT"] = ""
+ENV["MT_CPU"] ||= "2"
+
+unless system("bundle", "check", out: File::NULL, err: File::NULL)
+  abort "Install the locked bundle, including test gems, in the test container before running this entrypoint."
+end
+
+%w[db:migrate zeitwerk:check].each do |task|
+  unless system("bundle", "exec", "ruby", "bin/rails", task)
+    abort "Rails test preflight failed at #{task}."
+  end
+end
+
+exec("bundle", "exec", "ruby", "bin/rails", "test")

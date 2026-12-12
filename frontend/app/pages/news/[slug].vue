@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { postPath, publicPaths } from '#shared/site-routes'
+import { postPath, publicPaths } from '~~/lib/site-routes'
 import { publicUi } from '~/utils/public-copy'
 
 definePageMeta({ key: route => route.path })

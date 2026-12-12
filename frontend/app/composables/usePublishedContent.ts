@@ -1,5 +1,5 @@
 import type { Collection, ListResult, PostResult } from '#shared/public-content'
-import { isSlug } from '#shared/site-routes'
+import { isSlug } from '~~/lib/site-routes'
 
 export function usePublishedList(collection?: Collection) {
   return useAsyncData<ListResult>(`public-list-${collection ?? 'static'}`, async () => {

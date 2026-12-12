@@ -1,0 +1,14 @@
+[build]
+  base = "frontend"
+  command = "npm ci --include=dev && npm run build && test -d dist"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24.24.0"
+  NITRO_PRESET = "netlify"
+  CMS_STAGING_CANDIDATE = "true"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

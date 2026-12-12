@@ -1,5 +1,7 @@
 import type { Collection } from '../../shared/public-content.ts'
 import type { PublicPage } from '../../shared/site-routes.ts'
+import type { PageText } from '../../shared/visual-page.ts'
+import type { WebsiteDraft } from '../../shared/website.ts'
 
 type SectionCopy = {
   title: string
@@ -108,4 +110,14 @@ export const publicUi = {
   postMissingDescription: 'This article is unavailable or has not been published.',
   postUnavailable: 'Article temporarily unavailable',
   backToNews: 'Back to news',
+}
+
+export function sectionIntro(slug: Exclude<PublicPage, 'home'>, page: PageText | null, website: WebsiteDraft | null) {
+  const section = sections[slug]
+  const contact = slug === 'contact' ? website : null
+  return {
+    title: page?.visualLayout ? page.title : section.title,
+    description: (page?.visualLayout && page.summary) || contact?.contact_text
+      || (contact?.contact_url ? publicUi.contactInformation : section.description),
+  }
 }

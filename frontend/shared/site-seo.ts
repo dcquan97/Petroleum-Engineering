@@ -1,5 +1,5 @@
-import { safeHttpsUrl } from './public-content.ts'
-import { postPath, publicPaths } from './site-routes.ts'
+import { safeHttpsUrl } from '../lib/safe-url.ts'
+import { postPath, publicPaths } from '../lib/site-routes.ts'
 
 export function siteSeo(origin: unknown, allowIndexing: unknown, indexingBlocked: unknown = false) {
   const url = safeHttpsUrl(origin)

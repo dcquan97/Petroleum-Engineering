@@ -1,3 +1,4 @@
+import type { VisualLayout } from './visual-page.ts'
 import type { AcademicKind } from './academic.ts'
 
 export type Role = 'site_admin' | 'editor' | 'publisher'
@@ -13,6 +14,7 @@ export type Item = ContentFields & {
   slug: string
   status: 'draft' | 'published'
   version: number
+  visualLayout?: VisualLayout | null
   updatedAt?: string
   academicDetail?: string
   evidenceSource?: string

@@ -3,7 +3,8 @@ import type { PublicRecord } from '#shared/public-content'
 import { filterEvidence, publicationReviewCounts, reviewYear } from '#shared/parity-data'
 import { academicNames } from '~/utils/academic-copy'
 
-const props = defineProps<{ records: PublicRecord[] }>()
+const props = defineProps<{ records: PublicRecord[], preview?: boolean }>()
+const evidenceTitle = useId()
 const kind = ref('')
 const year = ref('')
 const filtered = computed(() => filterEvidence(props.records, kind.value, year.value))
@@ -13,8 +14,8 @@ const maxCount = computed(() => Math.max(1, ...counts.value.map(([, count]) => c
 </script>
 
 <template>
-  <section class="space-y-4" aria-labelledby="research-evidence-title">
-    <h2 id="research-evidence-title">Research evidence</h2>
+  <section class="space-y-4" :aria-labelledby="evidenceTitle">
+    <h2 :id="evidenceTitle">Research evidence</h2>
     <div v-if="counts.length" class="site-card">
       <h3>Publications by evidence review year</h3>
       <ul class="space-y-2">
@@ -45,7 +46,7 @@ const maxCount = computed(() => Math.max(1, ...counts.value.map(([, count]) => c
             </th>
             <td>{{ record.academic ? academicNames[record.academic.kind] : '' }}<p v-if="record.academic?.detail">{{ record.academic.detail }}</p></td>
             <td><time v-if="record.academic" :datetime="record.academic.reviewedAt">{{ record.academic.reviewedAt.slice(0, 10) }}</time></td>
-            <td><a v-if="record.sourceUrl" :href="record.sourceUrl" rel="noreferrer" class="site-text-link">{{ record.academic?.evidenceSource }}</a></td>
+            <td><PublicLink v-if="record.sourceUrl" :to="record.sourceUrl" :preview="preview" external class="site-text-link">{{ record.academic?.evidenceSource }}</PublicLink></td>
           </tr>
         </tbody>
       </table>

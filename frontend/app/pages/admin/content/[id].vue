@@ -3,7 +3,7 @@ import { academicKinds, isAcademicKind } from '#shared/academic'
 import { detailLabels, kindLabels, reviewLabels } from '~/utils/academic-copy'
 import { canPublish } from '#shared/admin'
 import type { ContentFields, EvidenceFields, Item, ItemKind, Revision } from '#shared/admin'
-import { publicPaths } from '#shared/site-routes'
+import { publicPaths } from '~~/lib/site-routes'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: route => route.path })
 const route = useRoute()

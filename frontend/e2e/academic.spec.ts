@@ -61,7 +61,9 @@ test('academic editor submits private evidence and publisher reviews before publ
 
     const publicPage = await guest.newPage()
     await publicPage.goto('/research')
-    await expect(publicPage.getByRole('heading', { name: title, exact: true })).toHaveCount(0)
+    const evidenceRow = publicPage.getByRole('region', { name: 'Published research evidence' })
+      .getByRole('row').filter({ has: publicPage.getByRole('rowheader').filter({ hasText: title }) })
+    await expect(evidenceRow).toHaveCount(0)
 
     const reviewPage = await publisher.newPage()
     await login(reviewPage, CMS_E2E_SITE, CMS_E2E_EMAIL, CMS_E2E_PASSWORD)
@@ -69,19 +71,20 @@ test('academic editor submits private evidence and publisher reviews before publ
     await confirmAction(reviewPage, 'Duyệt minh chứng')
     await expect(reviewPage.getByRole('status')).toHaveText('Đã duyệt minh chứng.')
     await publicPage.reload()
-    await expect(publicPage.getByRole('heading', { name: title, exact: true })).toHaveCount(0)
+    await expect(evidenceRow).toHaveCount(0)
 
     await confirmAction(reviewPage, 'Xuất bản')
     await expect(reviewPage.getByRole('status')).toHaveText('Đã xuất bản.')
     await publicPage.reload()
-    const card = publicPage.locator('li').filter({ has: publicPage.getByRole('heading', { name: title, exact: true }) })
-    await expect(card.getByRole('link', { name: 'Nguồn kiểm thử' })).toHaveAttribute('href', 'https://source.example.test/evidence')
+    const source = evidenceRow.getByRole('link', { name: 'Nguồn kiểm thử', exact: true })
+    await expect(source).toBeVisible()
+    await expect(source).toHaveAttribute('href', 'https://source.example.test/evidence')
     await fitsAtAllWidths(publicPage)
 
     await confirmAction(reviewPage, 'Gỡ xuất bản')
     await expect(reviewPage.getByRole('status')).toHaveText('Đã gỡ xuất bản.')
     await publicPage.reload()
-    await expect(publicPage.getByRole('heading', { name: title, exact: true })).toHaveCount(0)
+    await expect(evidenceRow).toHaveCount(0)
     await confirmAction(reviewPage, 'Xóa bản nháp')
     await expect(reviewPage).toHaveURL(/\/admin\/content\?scope=academic$/)
   } finally {

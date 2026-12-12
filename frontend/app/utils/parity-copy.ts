@@ -1,4 +1,4 @@
-import type { PublicPage } from '#shared/site-routes'
+import type { PublicPage } from '../../shared/site-routes.ts'
 
 export const navigationLabels: Record<PublicPage, string> = {
   home: 'Home', about: 'About', programme: 'Programme', study: 'Study & Careers',

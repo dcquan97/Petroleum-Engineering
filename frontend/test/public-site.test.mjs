@@ -59,8 +59,8 @@ test('Vue public surfaces render text via interpolation and provide an unavailab
       }
     }
   }
-  const section = readFileSync(new URL('../app/components/PublicSection.vue', import.meta.url), 'utf8')
-  assert.match(section, /data\?\.state === 'unavailable' \? publicUi\.unavailable : section\.empty/)
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /listing\?\.state === 'unavailable' \? publicUi\.unavailable : section\.empty/)
   assert.equal(sections.contact.collection, undefined)
   assert.match(sections.contact.description, /unavailable/)
 })

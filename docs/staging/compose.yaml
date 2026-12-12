@@ -1,0 +1,45 @@
+name: petroleum-cms-netlify-v1
+services:
+  db:
+    image: postgres:17.9-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:?Set the dedicated staging bootstrap password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [data]
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:${STAGING_API_PORT:-18082}:3000"
+    environment:
+      RAILS_ENV: production
+      CMS_ALLOWED_HOSTS: ${CMS_ALLOWED_HOSTS:?Set the exact approved Rails HTTPS hostname}
+      CMS_ADMIN_ORIGIN: ${CMS_ADMIN_ORIGIN:?Set the canonical Netlify HTTPS origin}
+      CMS_DATABASE_URL: ${CMS_DATABASE_URL:?Set the isolated staging application database URL}
+      CMS_PUBLIC_SITE_SLUG: ${CMS_PUBLIC_SITE_SLUG:?Set the disposable staging fixture site slug}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Set the dedicated staging Rails secret}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media:/app/storage
+    networks: [api, data]
+
+networks:
+  api:
+  data:
+    internal: true
+
+volumes:
+  database:
+  media:

@@ -1,0 +1,66 @@
+name: petroleum-cms
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${CMS_FRONTEND_PORT:-8080}:3000"
+    environment:
+      NUXT_API_UPSTREAM: http://backend:3000
+      NUXT_API_ALLOW_INSECURE_HTTP: "true"
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health/web').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [web]
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      RAILS_ENV: development
+      CMS_ALLOWED_HOSTS: backend
+      CMS_DATABASE_URL: ${CMS_DATABASE_URL:?Set the isolated application database URL}
+    volumes:
+      - media:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "ruby", "-rnet/http", "-e", "exit(Net::HTTP.get_response(URI('http://127.0.0.1:3000/api/v1/health/ready')).is_a?(Net::HTTPOK) ? 0 : 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [web, data]
+
+  db:
+    image: postgres:17.9-bookworm
+    environment:
+      POSTGRES_DB: petroleum_cms
+      POSTGRES_USER: petroleum_cms
+      POSTGRES_PASSWORD: ${CMS_POSTGRES_PASSWORD:?Set an isolated PostgreSQL password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [data]
+
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  database:
+  media:

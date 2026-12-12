@@ -1,5 +1,5 @@
-import { safeHttpsUrl } from './public-content.ts'
-import { publicPaths } from './site-routes.ts'
+import { safeHttpsUrl } from '../lib/safe-url.ts'
+import { publicPaths } from '../lib/site-routes.ts'
 
 export type MenuEntry = { label: string, target: string, visible: boolean }
 export const websiteFields = {
@@ -14,7 +14,7 @@ export const websiteFields = {
   banner_key: 36,
 } as const
 export type WebsiteDraft = Record<keyof typeof websiteFields, string> & { menu: MenuEntry[] | null }
-export type WebsiteStatus = { draft: Partial<WebsiteDraft>, published: boolean, version: number }
+export type WebsiteStatus = { draft: Partial<WebsiteDraft>, published: boolean, version: number, publishedSettings?: WebsiteDraft | null }
 export type MediaType = 'image/png' | 'application/pdf'
 export const uploadMediaTypes = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'] as const
 export type UploadMediaType = typeof uploadMediaTypes[number]

@@ -1,3 +1,4 @@
+import { isPublicPage } from '../../lib/site-routes.ts'
 import { isUploadMediaType, mediaLimit } from '../../shared/website.ts'
 
 const cookieNames = ['__Host-cms-session', '__Host-cms-csrf']
@@ -5,6 +6,7 @@ const token = /^[A-Za-z0-9_-]{43}$/
 const fixedRoutes: Record<string, readonly string[]> = {
   session: ['GET', 'POST', 'DELETE'],
   content: ['GET', 'POST'],
+  pages: ['GET'],
   website: ['GET', 'PATCH'],
   'website/publish': ['POST'],
   media: ['GET', 'POST'],
@@ -14,6 +16,9 @@ export function adminPath(path: string, method: string): string | undefined {
   if (Object.hasOwn(fixedRoutes, path)) {
     return fixedRoutes[path]?.includes(method) ? `/api/v1/admin/${path}` : undefined
   }
+  const page = /^pages\/([a-z]+)(\/recover)?$/.exec(path)
+  if (page && isPublicPage(page[1])) return method === (page[2] ? 'POST' : 'GET') ? `/api/v1/admin/${path}` : undefined
+
   const media = /^media\/[1-9]\d{0,17}\/(file|publish|unpublish)$/.exec(path)
   if (media) return method === (media[1] === 'file' ? 'GET' : 'POST') ? `/api/v1/admin/${path}` : undefined
 

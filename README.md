@@ -222,3 +222,11 @@ Nếu frontend lỗi: tắt feature flags khi cần, publish lại bản Netlify
 ## 11. Trước khi bàn giao chính thức
 
 Giữ demo gốc làm chuẩn thiết kế; kiểm tra giao diện, chức năng, tài liệu, dữ liệu học thuật và quyền truy cập. Xác minh backup/restore, SSL renewal, giám sát, tên miền chính thức và nguồn dữ liệu. Chỉ sau khi chủ dự án phê duyệt mới chuyển production. Không đưa secrets, tài khoản thật hoặc dữ liệu nhạy cảm vào repository public.
+
+## Admin V2 — Visual CMS P0 (ứng viên staging)
+
+Bản nâng cấp P0 bổ sung danh mục 11 trang cố định, chỉnh sửa nội dung trang và bố cục trang chủ, xem trước ở ba kích thước, quản trị thương hiệu/menu, bản nháp, xuất bản và lịch sử phiên bản. Public site tiếp tục giữ thiết kế gốc; quyền editor, publisher và site admin được giữ nguyên.
+
+Bộ kiểm thử ứng viên nâng cấp: frontend 45/45, Rails 52/52 (547 assertions trên backend không thay đổi), Chromium 14/14, WebKit 14/14 sau lần chạy lại cùng ứng viên. Node.js 24.24.0, Nuxt 4.7.1, Nuxt UI 4.13.2. Build Docker và Netlify staging đã thành công trong môi trường thử nghiệm. **Chưa xác nhận phát hành lên staging thật.** Xem [báo cáo Admin V2 P0](docs/ADMIN-V2-REPORT.md) để biết phạm vi, kiểm thử, rủi ro còn lại và điều kiện phát hành.
+
+P0 không bao gồm trình sửa rich text toàn diện, đa ngôn ngữ, chỉnh sửa mọi khối tĩnh, quản lý người dùng mới hoặc P1/P2. Không dùng dữ liệu thật chưa được duyệt trong staging.
