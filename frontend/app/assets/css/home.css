@@ -1,10 +1,7 @@
 .home-public-sections {
-  --home-ink: light-dark(#061939, #eef6ff);
-  --home-blue: light-dark(#084aab, #84c4ff);
-  --home-line: light-dark(#dbe2eb, #304a61);
   --home-gap: clamp(18px, 2cqw, 32px);
   display: flow-root; padding-bottom: clamp(32px, 5cqw, 80px);
-  background: light-dark(#f6f8fb, var(--pe-bg)); color: var(--home-ink);
+  background: var(--home-bg); color: var(--home-ink);
 }
 .site-shell:has(.home-public-sections) .site-footer { margin-top: 0; }
 .home-section:not(.home-section-stats), .home-section + .home-section-stats { margin-top: clamp(30px, 3.6cqw, 60px); }
