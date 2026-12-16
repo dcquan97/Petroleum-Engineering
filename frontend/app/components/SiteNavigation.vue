@@ -76,7 +76,14 @@ watch([() => props.activePath, rows], () => {
   <div class="site-topbar">
     <div class="site-container site-topbar-inner">
       <span class="site-university">{{ copy.university }}</span>
-      <PublicLink :preview="preview" to="/global" class="site-partner">Partner with us <span aria-hidden="true">↗</span></PublicLink>
+      <PublicLink :preview="preview" to="/global" class="site-partner">
+        Partner with us
+        <span aria-hidden="true">
+          <svg class="inline-block" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 13 13 3M3 3h10v10" />
+          </svg>
+        </span>
+      </PublicLink>
       <details ref="audience" class="audience-menu" @keydown.esc="closeAudience(true)">
         <summary>I am / I want</summary>
         <div class="audience-links" @click="closeAudience()">
