@@ -7,13 +7,12 @@ import { homeCopy, sections } from './public-copy.ts'
 export function defaultHomeSettings(): HomeSettings {
   return {
     sections: homeSections.map(kind => ({ kind, visible: true })),
-    heroLabel: 'Process-focused engineering',
+    heroLabel: '',
     heroImage: '',
     heroAlt: '',
     actions: [
-      { label: homeCopy.programmeLink, target: '/study' },
-      { label: 'Meet our experts', target: '/people' },
-      { label: 'Partner with us', target: '/global' },
+      { label: homeCopy.programmeLink, target: '/programme' },
+      { label: 'Contact us', target: '/contact' },
     ],
     competencyTitle: 'What our engineers learn',
     competencyIntro: 'Core petroleum engineering topics for students, employers and prospective partners.',

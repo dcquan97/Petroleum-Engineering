@@ -50,6 +50,10 @@ test('homepage configuration rejects unknown fields, duplicate sections, invalid
   }
 
   const layout = defaultLayout('home')
+  assert.deepEqual(layout.home.actions, [
+    { label: 'View programme', target: '/programme' },
+    { label: 'Contact us', target: '/contact' },
+  ])
   layout.home.sections.reverse()
   layout.home.sections[0].visible = false
   layout.home.heroImage = '00000000-0000-4000-8000-000000000000'

@@ -14,29 +14,42 @@ const props = defineProps<{
 const fallback = defaultHomeSettings()
 const home = computed(() => props.page?.visualLayout?.home ?? fallback)
 const image = (key?: string) => props.preview ? (key ? props.assets?.[key] : undefined) : mediaPath(key)
-const hero = computed(() => image(home.value.heroImage))
+const failedHero = ref<string>()
+const hero = computed(() => {
+  const src = image(home.value.heroImage)
+  return src && src !== failedHero.value ? src : undefined
+})
+const summary = computed(() => props.page?.summary ?? homeCopy.description)
 const banner = computed(() => image(props.website?.banner_key))
 const ordered = computed(() => home.value.sections.filter(section => section.visible && (
   section.kind !== 'banner' || props.website?.banner_title || props.website?.banner_text || banner.value
 )).filter(section => section.kind !== 'body' || props.page?.paragraphs.length))
-const actionStyles = ['site-action', 'site-secondary-action', 'site-teal-action']
 </script>
 
 <template>
   <div>
     <section class="site-hero">
+      <div class="hero-art">
+        <img v-if="hero" :src="hero" :alt="home.heroAlt" fetchpriority="high" @error="failedHero = hero">
+        <img v-else src="/images/petroleum-lab.webp" width="1902" height="827" fetchpriority="high"
+          class="hero-lab" alt="Illustration of two students checking a pressure gauge in a petroleum engineering laboratory">
+      </div>
       <div class="site-container hero-grid">
-        <div>
+        <div class="hero-copy">
           <span v-if="home.heroLabel" class="hero-pill">{{ home.heroLabel }}</span>
           <h1>{{ page?.title ?? homeCopy.title }}</h1>
-          <p>{{ page?.summary ?? homeCopy.description }}</p>
+          <p v-if="summary" :class="{ 'hero-default-summary': !page }">{{ summary }}</p>
           <div v-if="home.actions.length" class="hero-actions">
             <PublicLink v-for="(action, index) in home.actions" :key="index" :to="action.target" :preview="preview"
-              :external="action.target.startsWith('https://')" :class="actionStyles[index]">{{ action.label }}</PublicLink>
+              :external="action.target.startsWith('https://')">
+              {{ action.label }}
+              <svg v-if="index === 0" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12h19m-7-7 7 7-7 7" />
+              </svg>
+            </PublicLink>
           </div>
         </div>
-        <img v-if="hero" :src="hero" :alt="home.heroAlt" class="max-h-96 w-full rounded object-contain">
-        <ProcessPlantIllustration v-else />
       </div>
     </section>
 

@@ -13,8 +13,8 @@ type SectionCopy = {
 
 export const homeCopy = {
   title: 'Petroleum Engineering',
-  description: 'Explore engineering concepts for fluids, energy and industrial processes, from fundamental principles to safe system design.',
-  programmeLink: 'Explore the programme',
+  description: 'Explore the programme, laboratory work and career paths.',
+  programmeLink: 'View programme',
   studyLink: 'Study and admissions',
   exploreTitle: 'Explore petroleum engineering',
   topics: [

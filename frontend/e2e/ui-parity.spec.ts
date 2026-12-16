@@ -5,7 +5,7 @@ import { publicPages, publicPaths } from '../lib/site-routes'
 const widths = [320, 390, 768, 1024, 1440]
 const routes = ['/', '/about', '/programme', '/study', '/research', '/people', '/global', '/alumni', '/news', '/impact', '/contact']
 
-test('parity layout keeps the original hero, competency cards and navigation across public routes', async ({ page }) => {
+test('homepage banner, competency cards and navigation adapt across public routes', async ({ page }) => {
   test.setTimeout(180_000)
   for (const width of widths) {
     await page.setViewportSize({ width, height: 920 })
@@ -22,7 +22,13 @@ test('parity layout keeps the original hero, competency cards and navigation acr
     await expect(brand.locator('.brand-programme')).toBeVisible()
     await expect(brand.locator('img')).toBeVisible()
     await expect.poll(() => brand.locator('img').evaluate(img => img instanceof HTMLImageElement ? img.naturalWidth : 0)).toBeGreaterThan(0)
-    await expect(page.getByRole('img', { name: /process plant/ })).toBeVisible()
+    const hero = page.locator('.site-hero')
+    const lab = hero.getByRole('img', { name: /pressure gauge/ })
+    await expect(lab).toBeVisible()
+    await expect.poll(() => lab.evaluate(img => img instanceof HTMLImageElement && img.naturalWidth > 0)).toBe(true)
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Petroleum Engineering')
+    await expect(hero.getByRole('link', { name: 'View programme' })).toHaveAttribute('href', '/programme')
+    await expect(hero.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
     await expect(page.locator('.competency-card')).toHaveCount(6)
     const toggle = page.getByRole('button', { name: 'Menu', exact: true })
     if (width < 980) {
