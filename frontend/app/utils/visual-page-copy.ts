@@ -14,8 +14,8 @@ export function defaultHomeSettings(): HomeSettings {
       { label: homeCopy.programmeLink, target: '/programme' },
       { label: 'Contact us', target: '/contact' },
     ],
-    competencyTitle: 'What our engineers learn',
-    competencyIntro: 'Core petroleum engineering topics for students, employers and prospective partners.',
+    competencyTitle: 'What you’ll learn',
+    competencyIntro: '',
     cards: competencies.map(({ title, description }) => ({ title, description })),
   }
 }

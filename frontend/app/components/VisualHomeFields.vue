@@ -5,7 +5,7 @@ import type { MediaAsset } from '#shared/website'
 defineProps<{ media: MediaAsset[] }>()
 const home = defineModel<HomeSettings>({ required: true })
 const labels: Record<HomeSection, string> = {
-  stats: 'Chỉ số và chủ đề', banner: 'Banner website', body: 'Nội dung bổ sung',
+  stats: 'Liên kết nhanh', banner: 'Banner website', body: 'Nội dung bổ sung',
   competencies: 'Sáu năng lực', pathways: 'Nghề nghiệp và hợp tác',
 }
 

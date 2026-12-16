@@ -29,7 +29,14 @@ test('homepage banner, competency cards and navigation adapt across public route
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Petroleum Engineering')
     await expect(hero.getByRole('link', { name: 'View programme' })).toHaveAttribute('href', '/programme')
     await expect(hero.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact')
-    await expect(page.locator('.competency-card')).toHaveCount(6)
+    const links = page.getByRole('navigation', { name: 'Explore petroleum engineering' }).getByRole('link')
+    await expect(links).toHaveText(['Study & careers', 'Research', 'Industry partners'])
+    expect(await links.evaluateAll(items => items.map(a => a.getAttribute('href')))).toEqual(['/study', '/research', '/global'])
+    await expect(page.getByText('To be verified')).toHaveCount(0)
+    const cards = page.locator('.competency-card')
+    await expect(cards).toHaveCount(6)
+    const rows = await cards.evaluateAll(items => new Set(items.map(el => Math.round(el.getBoundingClientRect().top))).size)
+    expect(rows).toBe(width < 560 ? 6 : width < 900 ? 3 : 2)
     const toggle = page.getByRole('button', { name: 'Menu', exact: true })
     if (width < 980) {
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -60,6 +67,21 @@ test('homepage banner, competency cards and navigation adapt across public route
   await page.goto('/#/research')
   await expect(page).toHaveURL(/\/research$/)
   await expect(page.getByRole('heading', { name: 'Research & innovation' })).toBeVisible()
+})
+
+test('the homepage shows only the three newest public news links and omits an empty feed', async ({ page }) => {
+  const records = [2, 4, 1, 3].map(day => ({
+    slug: `post-${day}`, title: `Post ${day}`, summary: 'Summary', paragraphs: [], publishedAt: `2025-02-0${day}T01:00:00Z`,
+  }))
+  await page.route('**/api/v1/public/news', route => route.fulfill({ json: { state: 'ready', records } }))
+  await page.goto('/')
+  const news = page.locator('.home-news')
+  await expect(news.locator('li a')).toHaveText(['Post 4', 'Post 3', 'Post 2'])
+  await expect(news.locator('li a').first()).toHaveAttribute('href', '/news/post-4')
+  await expect(news.locator('time').first()).toHaveAttribute('datetime', '2025-02-04T01:00:00Z')
+  await page.route('**/api/v1/public/news', route => route.fulfill({ json: { state: 'empty', records: [] } }))
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(news).toHaveCount(0)
 })
 
 test('public palette follows OS and supports explicit light/dark across reloads', async ({ page }) => {

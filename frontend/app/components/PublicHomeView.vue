@@ -2,6 +2,7 @@
 import { mediaPath } from '#shared/website'
 import type { WebsiteDraft } from '#shared/website'
 import type { PageText } from '#shared/visual-page'
+import { publicPaths } from '~~/lib/site-routes'
 import { homeCopy } from '~/utils/public-copy'
 import { defaultHomeSettings } from '~/utils/visual-page-copy'
 
@@ -21,6 +22,14 @@ const hero = computed(() => {
 })
 const summary = computed(() => props.page?.summary ?? homeCopy.description)
 const banner = computed(() => image(props.website?.banner_key))
+const shortcuts = [
+  { label: 'Study & careers', to: publicPaths.study,
+    icon: 'M2 12 20 4l18 8-18 8z M9 16v10q11 8 22 0V16 M36 13v12m0 0-1 4h2z' },
+  { label: 'Research', to: publicPaths.research,
+    icon: 'M13 3h14 M16 3v12L6 31q-3 5 3 5h22q6 0 3-5L24 15V3 M12 22q4-2 8 0t8 0 M17 29h.1 M23 26h.1' },
+  { label: 'Industry partners', to: publicPaths.global,
+    icon: 'M2 21 7 9l5 2-5 12z M38 21 33 9l-5 2 5 12z M11 13l7-1 2 1 M29 13l-6-1q-2-1-4 1l-5 5q2 3 5 1l3-2 9 8q2 3-2 4l-5-4 M29 29q-1 4-4 2l-4-4 M25 31q-2 4-5 1l-3-3 M8 22l10 9 M32 22l-2 2' },
+]
 const ordered = computed(() => home.value.sections.filter(section => section.visible && (
   section.kind !== 'banner' || props.website?.banner_title || props.website?.banner_text || banner.value
 )).filter(section => section.kind !== 'body' || props.page?.paragraphs.length))
@@ -55,12 +64,19 @@ const ordered = computed(() => home.value.sections.filter(section => section.vis
 
     <div class="home-public-sections">
       <div v-for="section in ordered" :key="section.kind" class="site-container home-section" :class="'home-section-' + section.kind">
-        <dl v-if="section.kind === 'stats'" class="site-stats" aria-label="Programme overview">
-          <div><dt>Since</dt><dd>To be verified</dd></div>
-          <div><dt>QS by subject</dt><dd>To be verified</dd></div>
-          <div><dt>Programme emphasis</dt><dd>Process + equipment + safety</dd></div>
-          <div><dt>Industry topics</dt><dd>Refining · gas · energy</dd></div>
-        </dl>
+        <nav v-if="section.kind === 'stats'" class="home-shortcuts" aria-label="Explore petroleum engineering">
+          <PublicLink v-for="link in shortcuts" :key="link.to" :to="link.to" :preview="preview">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor"
+              stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" aria-hidden="true">
+              <path :d="link.icon" />
+            </svg>
+            {{ link.label }}
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+              stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4" aria-hidden="true">
+              <path d="M4 16 16 4M5 4h11v11" />
+            </svg>
+          </PublicLink>
+        </nav>
         <aside v-else-if="section.kind === 'banner'" class="site-card">
           <img v-if="banner" :src="banner" :alt="website?.banner_alt || ''" class="mb-4 max-h-72 w-full rounded object-contain">
           <h2 v-if="website?.banner_title">{{ website.banner_title }}</h2>
@@ -78,7 +94,7 @@ const ordered = computed(() => home.value.sections.filter(section => section.vis
           <CareerPathways />
           <section class="research-panel">
             <h2>Research &amp; global collaboration</h2>
-            <p>Explore research themes and find ways to collaborate.</p>
+            <p>Explore research topics or propose a joint project, a student placement or a technical visit.</p>
             <div class="hero-actions">
               <PublicLink to="/research" :preview="preview" class="site-teal-action">View research</PublicLink>
               <PublicLink to="/global" :preview="preview" class="site-secondary-action">Collaborate</PublicLink>
@@ -86,6 +102,7 @@ const ordered = computed(() => home.value.sections.filter(section => section.vis
           </section>
         </div>
       </div>
+      <HomeNews :preview="preview" />
     </div>
   </div>
 </template>
