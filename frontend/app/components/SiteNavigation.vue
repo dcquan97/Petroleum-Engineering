@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { isInternalTarget, mediaPath, safeMenuEntry } from '#shared/website'
-import type { MenuEntry, WebsiteDraft } from '#shared/website'
+import type { WebsiteDraft } from '#shared/website'
 import { publicPaths } from '~~/lib/site-routes'
 import { copy } from '~/utils/messages'
-import { audienceLinks, navigationLabels } from '~/utils/parity-copy'
+import { audienceLinks, navigationLabels, navigationRows } from '~/utils/parity-copy'
 
 const props = defineProps<{ website: WebsiteDraft | null, activePath: string, preview?: boolean, assets?: Record<string, string> }>()
 const navId = useId()
 const facultyId = useId()
 const open = ref(false)
+const navigation = useTemplateRef<HTMLElement>('navigation')
 const menuButton = useTemplateRef<HTMLButtonElement>('menuButton')
 const audience = useTemplateRef<HTMLDetailsElement>('audience')
 const theme = props.preview ? undefined : useSiteTheme()
 
-const defaultLinks: MenuEntry[] = (Object.keys(publicPaths) as (keyof typeof publicPaths)[])
-  .map(key => ({ target: publicPaths[key], label: navigationLabels[key], visible: true }))
-const links = computed(() => props.website?.menu?.flatMap((entry) => {
-  const safe = safeMenuEntry(entry)
-  return safe?.visible ? [safe] : []
-}) ?? defaultLinks)
+const defaultRows = navigationRows.map(row => ({
+  kind: row.kind,
+  links: row.pages.map(key => ({ target: publicPaths[key], label: navigationLabels[key] })),
+}))
+const rows = computed(() => {
+  const menu = props.website?.menu
+  if (!menu) return defaultRows
+  const links = menu.flatMap((entry) => {
+    const safe = safeMenuEntry(entry)
+    return safe?.visible ? [safe] : []
+  })
+  return links.length ? [{ kind: 'custom', links }] : []
+})
 const logo = computed(() => props.preview
   ? props.assets?.[props.website?.logo_key ?? '']
   : mediaPath(props.website?.logo_key))
@@ -31,9 +39,36 @@ function closeMenu(restoreFocus = false) {
   if (restoreFocus) menuButton.value?.focus()
 }
 
-watch(() => props.activePath, () => {
+function closeAudience(restoreFocus = false) {
+  const panel = audience.value
+  if (!panel?.open) return
+  panel.open = false
+  if (restoreFocus) panel.querySelector('summary')?.focus()
+}
+
+function closeOutside(event: Event) {
+  const target = event.target
+  if (!(target instanceof Node)) return
+  if (!navigation.value?.contains(target) && !menuButton.value?.contains(target)) closeMenu()
+  if (!audience.value?.contains(target)) closeAudience()
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', closeOutside)
+  document.addEventListener('focusin', closeOutside)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', closeOutside)
+  document.removeEventListener('focusin', closeOutside)
+})
+
+watch(open, (expanded) => {
+  if (expanded && navigation.value) navigation.value.scrollTop = 0
+}, { flush: 'post' })
+
+watch([() => props.activePath, rows], () => {
   closeMenu()
-  if (audience.value) audience.value.open = false
+  closeAudience()
 })
 </script>
 
@@ -41,9 +76,10 @@ watch(() => props.activePath, () => {
   <div class="site-topbar">
     <div class="site-container site-topbar-inner">
       <span class="site-university">{{ copy.university }}</span>
-      <details ref="audience" class="audience-menu">
+      <PublicLink :preview="preview" to="/global" class="site-partner">Partner with us <span aria-hidden="true">↗</span></PublicLink>
+      <details ref="audience" class="audience-menu" @keydown.esc="closeAudience(true)">
         <summary>I am / I want</summary>
-        <div class="audience-links">
+        <div class="audience-links" @click="closeAudience()">
           <PublicLink :preview="preview" v-for="item in audienceLinks" :key="item.label" :to="publicPaths[item.page]">{{ item.label }}</PublicLink>
         </div>
       </details>
@@ -68,20 +104,21 @@ watch(() => props.activePath, () => {
             <strong class="brand-programme">{{ siteName }}</strong>
           </span>
         </PublicLink>
-        <div class="site-header-actions">
-          <PublicLink :preview="preview" to="/contact" class="site-secondary-action">Contact</PublicLink>
-          <PublicLink :preview="preview" to="/global" class="site-action">Partner with us</PublicLink>
-        </div>
-        <button v-if="links.length" ref="menuButton" type="button" class="site-secondary-action site-menu-toggle"
+        <button v-if="rows.length" ref="menuButton" type="button" class="site-secondary-action site-menu-toggle"
           :aria-expanded="open" :aria-controls="navId" @click="open = !open">
-          <span aria-hidden="true">☰</span> Menu
+          <span class="menu-icon" aria-hidden="true" /> Menu
         </button>
       </div>
-      <nav v-if="links.length" :id="navId" aria-label="Main navigation" class="site-primary-nav" :class="{ 'is-open': open }">
-        <ul>
-          <li v-for="(link, index) in links" :key="`${link.target}:${index}`">
+      <nav v-if="rows.length" :id="navId" ref="navigation" aria-label="Main navigation" class="site-primary-nav" :class="{ 'is-open': open }">
+        <ul v-for="row in rows" :key="row.kind" :class="'nav-' + row.kind">
+          <li v-for="(link, index) in row.links" :key="`${link.target}:${index}`">
             <PublicLink :preview="preview" :to="link.target" :external="!isInternalTarget(link.target)"
+              :class="{ 'is-section': link.target === publicPaths.news && activePath.startsWith('/news/') }"
               :current="activePath === link.target" @click="closeMenu()">
+              <svg v-if="row.kind === 'shortcuts' && link.target === '/'" aria-hidden="true" width="16" height="16"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                <path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z" />
+              </svg>
               {{ link.label }}
             </PublicLink>
           </li>

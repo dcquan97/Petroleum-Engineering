@@ -6,6 +6,11 @@ export const navigationLabels: Record<PublicPage, string> = {
   alumni: 'Students & Alumni', news: 'News & Events', impact: 'Data & Impact', contact: 'Contact',
 }
 
+export const navigationRows = [
+  { kind: 'shortcuts', pages: ['home', 'study', 'alumni', 'impact', 'contact'] },
+  { kind: 'core', pages: ['about', 'programme', 'research', 'people', 'global', 'news'] },
+] as const satisfies readonly { kind: string, pages: readonly PublicPage[] }[]
+
 export const audienceLinks = [
   { page: 'research', label: 'I am a researcher' },
   { page: 'global', label: 'I represent a university' },

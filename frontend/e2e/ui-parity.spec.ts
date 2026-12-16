@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { navigationLabels } from '../app/utils/parity-copy'
+import { publicPages, publicPaths } from '../lib/site-routes'
 
 const widths = [320, 390, 768, 1024, 1440]
 const routes = ['/', '/about', '/programme', '/study', '/research', '/people', '/global', '/alumni', '/news', '/impact', '/contact']
@@ -22,18 +24,30 @@ test('parity layout keeps the original hero, competency cards and navigation acr
     await expect.poll(() => brand.locator('img').evaluate(img => img instanceof HTMLImageElement ? img.naturalWidth : 0)).toBeGreaterThan(0)
     await expect(page.getByRole('img', { name: /process plant/ })).toBeVisible()
     await expect(page.locator('.competency-card')).toHaveCount(6)
-    if (width <= 760) {
-      const toggle = page.getByRole('button', { name: 'Menu' })
+    const toggle = page.getByRole('button', { name: 'Menu', exact: true })
+    if (width < 980) {
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
       await toggle.click()
-      const primary = page.getByRole('navigation', { name: 'Main navigation' })
-      const link = primary.getByRole('link').first()
+    }
+    const primary = page.getByRole('navigation', { name: 'Main navigation' })
+    await expect(primary.getByRole('link')).toHaveCount(11)
+    for (const key of publicPages) {
+      const entry = primary.getByRole('link', { name: navigationLabels[key], exact: true })
+      await expect(entry).toBeVisible()
+      await expect(entry).toHaveAttribute('href', publicPaths[key])
+    }
+    if (width < 980) {
+      const link = primary.getByRole('link').last()
       await expect(link).toBeVisible()
       await link.focus()
       await page.keyboard.press('Escape')
       await expect(toggle).toBeFocused()
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-      await expect(page.getByRole('navigation', { name: 'Contact and partnership' })).toBeVisible()
+      await toggle.click()
+      await expect(primary).toHaveJSProperty('scrollTop', 0)
+      await expect(primary.getByRole('link').first()).toBeInViewport()
+      await toggle.click()
+      if (width <= 760) await expect(page.getByRole('navigation', { name: 'Contact and partnership' })).toBeVisible()
     }
   }
 

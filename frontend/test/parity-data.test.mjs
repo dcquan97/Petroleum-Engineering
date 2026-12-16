@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fetchDashboardItems, filterContent, filterEvidence, publicationReviewCounts, summariseDashboard } from '../shared/parity-data.ts'
-import { competencies, navigationLabels } from '../app/utils/parity-copy.ts'
+import { competencies, navigationLabels, navigationRows } from '../app/utils/parity-copy.ts'
 import { publicPaths } from '../shared/site-routes.ts'
 
 const first = { id: 1, kind: 'post', status: 'published', title: 'Process safety', slug: 'safety', summary: 'Research', updatedAt: '2026-12-01T00:00:00Z' }
@@ -10,6 +10,9 @@ const page = { id: 3, kind: 'page', status: 'published', title: 'About', slug: '
 
 test('original navigation labels cover all canonical routes and all six competency illustrations', () => {
   assert.deepEqual(Object.keys(navigationLabels), Object.keys(publicPaths))
+  const pages = navigationRows.flatMap(row => [...row.pages])
+  assert.deepEqual(pages.sort(), Object.keys(publicPaths).sort())
+  assert.deepEqual(navigationRows.map(row => row.pages.length), [5, 6])
   assert.equal(competencies.length, 6)
   assert.equal(new Set(competencies.map(item => item.path)).size, 6)
 })
