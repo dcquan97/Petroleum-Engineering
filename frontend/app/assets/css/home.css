@@ -60,7 +60,7 @@
 .career-research-grid .career-panel { background: var(--pe-surf); border: 1px solid var(--home-line); }
 .career-research-grid > section h2 { font: 700 clamp(26px, 2.5cqw, 40px)/1.2 Georgia, serif; letter-spacing: -.025em; }
 .home-section-pathways .career-steps { margin-block: 22px; gap: 16px; }
-.career-research-grid .career-steps li span {
+.career-research-grid .career-panel .career-steps li span {
   flex: none; color: var(--home-blue); background: color-mix(in srgb, var(--home-blue) 9%, var(--pe-surf));
 }
 .research-panel { background: #061f43; color: #fff; }
