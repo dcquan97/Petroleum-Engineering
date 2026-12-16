@@ -1,5 +1,6 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'admin' })
+definePageMeta({ layout: 'admin', middleware: 'admin-guest' })
+useSeoMeta({ title: 'Đăng nhập' })
 const { request } = useAdminApi()
 const form = reactive({ site: '', email: '', password: '' })
 const busy = ref(false)
@@ -10,7 +11,7 @@ async function login() {
   error.value = ''
   try {
     await request('session', 'POST', { ...form })
-    await navigateTo('/admin/content')
+    await navigateTo('/admin/content', { replace: true })
   } catch (cause) {
     error.value = adminError(cause)
   } finally {

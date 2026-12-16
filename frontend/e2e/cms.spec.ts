@@ -52,6 +52,12 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     const session = (await page.context().cookies()).find(cookie => cookie.name === '__Host-cms-session')
     expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' })
 
+    // Reopening the login bookmark must reuse the session without another sign-in.
+    await page.goto('/admin/login')
+    await expect(page).toHaveURL(/\/admin\/content$/)
+    await expect(adminNav).toBeVisible()
+    await expect(page.getByLabel('Mật khẩu')).toHaveCount(0)
+
     await adminNav.getByRole('link', { name: 'Tổng quan', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible()
     await expect(page.getByText('Tổng bài viết', { exact: true })).toBeVisible()
@@ -126,6 +132,8 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     await expect(page).toHaveURL(/\/admin\/content$/)
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
     await expect(page).toHaveURL(/\/admin\/login$/)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
     await page.goto(editorUrl)
     await expect(page).toHaveURL(/\/admin\/login$/)
   } finally {
