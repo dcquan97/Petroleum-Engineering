@@ -71,19 +71,22 @@
 .site-main:focus, .admin-main:focus { outline: none; }
 .site-topbar, .site-footer { background: var(--pe-navy); color: #fff; }
 .site-topbar { font-size: 13px; }
-.site-topbar-inner, .site-topbar-options { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.site-topbar-inner { padding-block: 5px; }
+.site-topbar-inner { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding-block: 6px; }
+.site-university { margin-inline-end: auto; font-weight: 600; line-height: 1.4; text-wrap: balance; }
 .theme-picker select { color: #fff; background: var(--pe-navy); border: 1px solid #899cad; border-radius: 4px; padding: 1px 3px; }
 .audience-menu { position: relative; }
 .audience-menu summary { padding: 2px 12px; border-radius: 99px; background: var(--pe-teal); color: #021b1e; cursor: pointer; font-weight: 700; }
-.audience-links { position: absolute; left: 0; z-index: 12; margin-top: 4px; width: min(220px, 72cqw); padding: 6px; border: 1px solid var(--pe-line); border-radius: 6px; background: var(--pe-surf); color: var(--pe-ink); }
+.audience-links { position: absolute; right: 0; z-index: 12; margin-top: 4px; width: min(220px, 72cqw); padding: 6px; border: 1px solid var(--pe-line); border-radius: 6px; background: var(--pe-surf); color: var(--pe-ink); }
 .audience-links :is(a,[role="link"]) { display: block; padding: 7px; }
 .audience-links :is(a,[role="link"]):hover { text-decoration: underline; }
 .site-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--pe-surf); border-bottom: 1px solid var(--pe-line); }
 .site-header-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding-block: 12px; }
-.site-brand { display: flex; min-width: 0; align-items: center; gap: 14px; font: 700 1.15rem Georgia, serif; }
+.site-brand { display: flex; min-width: 0; align-items: center; gap: 16px; }
+.brand-text { display: grid; min-width: 0; gap: 3px; border-inline-start: 1px solid var(--pe-line); padding-inline-start: 16px; }
+.brand-faculty { color: var(--pe-muted); font-size: .8rem; line-height: 1.3; font-weight: 600; text-wrap: balance; }
+.brand-programme { font: 700 1.55rem/1.12 Georgia, serif; letter-spacing: -.02em; }
 .brand-mark { display: grid; flex: none; width: 42px; height: 42px; border-radius: 50%; place-items: center; background: var(--pe-navy); color: #fff; font: 700 12px Georgia, serif; }
-.brand-image { object-fit: contain; background: #fff; }
+.brand-image { flex: none; width: 60px; height: 60px; object-fit: contain; background: #fff; }
 .site-header-actions, .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .site-primary-nav ul { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 16px; padding-bottom: 10px; }
 .site-primary-nav :is(a,[role="link"]) { display: block; padding: 4px 0; border-bottom: 3px solid transparent; color: var(--pe-muted); font-size: 14px; font-weight: 600; }
@@ -184,18 +187,21 @@
 
 @container public-site (max-width: 760px) {
   .site-header-row { padding-block: 8px; gap: 10px; }
-  .site-brand { font-size: .95rem; gap: 8px; }
-  .site-brand .brand-mark { width: 36px; height: 36px; }
+  .site-brand { gap: 9px; }
+  .brand-image { width: 46px; height: 46px; }
+  .brand-text { padding-inline-start: 9px; }
+  .brand-faculty { font-size: .75rem; }
+  .brand-programme { font-size: clamp(1rem, 4.5cqw, 1.25rem); }
   .site-header-actions { display: none; }
   .site-menu-toggle { display: inline-flex; flex: none; }
   .site-primary-nav { display: none; }
   .site-primary-nav.is-open { display: block; max-height: 60dvh; overflow-y: auto; }
   .site-primary-nav ul { flex-direction: column; }
   .site-primary-nav :is(a,[role="link"]) { padding: 10px 4px; min-height: 44px; border-bottom: 1px solid var(--pe-line); font-size: 16px; }
-  .site-topbar-options { font-size: 12px; }
-  .site-topbar-inner { position: relative; }
+  .site-topbar-inner { position: relative; justify-content: space-between; }
+  .site-university { flex-basis: 100%; text-align: center; font-size: 12px; }
   .audience-menu { position: static; }
-  .audience-links { left: 20px; }
+  .audience-links { left: 20px; right: auto; }
   .theme-picker select { min-height: 36px; }
   .audience-menu summary { min-height: 34px; }
   .hero-grid, .career-research-grid { grid-template-columns: 1fr; }

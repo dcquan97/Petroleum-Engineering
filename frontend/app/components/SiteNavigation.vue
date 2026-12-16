@@ -7,6 +7,7 @@ import { audienceLinks, navigationLabels } from '~/utils/parity-copy'
 
 const props = defineProps<{ website: WebsiteDraft | null, activePath: string, preview?: boolean, assets?: Record<string, string> }>()
 const navId = useId()
+const facultyId = useId()
 const open = ref(false)
 const menuButton = useTemplateRef<HTMLButtonElement>('menuButton')
 const audience = useTemplateRef<HTMLDetailsElement>('audience')
@@ -21,6 +22,8 @@ const links = computed(() => props.website?.menu?.flatMap((entry) => {
 const logo = computed(() => props.preview
   ? props.assets?.[props.website?.logo_key ?? '']
   : mediaPath(props.website?.logo_key))
+const failedLogo = ref<string>()
+const siteName = computed(() => props.website?.name || copy.siteName)
 
 function closeMenu(restoreFocus = false) {
   if (!open.value) return
@@ -37,32 +40,33 @@ watch(() => props.activePath, () => {
 <template>
   <div class="site-topbar">
     <div class="site-container site-topbar-inner">
-      <span>{{ website?.name || copy.siteName }}</span>
+      <span class="site-university">{{ copy.university }}</span>
       <details ref="audience" class="audience-menu">
         <summary>I am / I want</summary>
         <div class="audience-links">
           <PublicLink :preview="preview" v-for="item in audienceLinks" :key="item.label" :to="publicPaths[item.page]">{{ item.label }}</PublicLink>
         </div>
       </details>
-      <div class="site-topbar-options">
-        <span>English · Tiếng Việt (planned)</span>
-        <label v-if="!preview" class="theme-picker">
-          <span class="sr-only">Colour theme</span>
-          <select v-model="theme" aria-label="Colour theme">
-            <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-          </select>
-        </label>
-      </div>
+      <label v-if="!preview" class="theme-picker">
+        <span class="sr-only">Colour theme</span>
+        <select v-model="theme" aria-label="Colour theme">
+          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+        </select>
+      </label>
     </div>
   </div>
 
   <header class="site-header" @keydown.esc="closeMenu(true)">
     <div class="site-container">
       <div class="site-header-row">
-        <PublicLink :preview="preview" to="/" class="site-brand">
-          <img v-if="logo" :src="logo" alt="" width="42" height="42" class="brand-mark brand-image">
-          <span v-else aria-hidden="true" class="brand-mark">PE</span>
-          <span>{{ website?.name || copy.siteName }}</span>
+        <PublicLink :preview="preview" to="/" class="site-brand" :aria-label="siteName" :aria-describedby="facultyId">
+          <img v-if="logo && logo !== failedLogo" :key="logo" :src="logo" alt="" width="60" height="60"
+            class="brand-image" @error="failedLogo = logo">
+          <img v-else src="/brand/dut.webp" alt="DUT" width="60" height="60" class="brand-image">
+          <span class="brand-text">
+            <span :id="facultyId" class="brand-faculty">{{ copy.faculty }}</span>
+            <strong class="brand-programme">{{ siteName }}</strong>
+          </span>
         </PublicLink>
         <div class="site-header-actions">
           <PublicLink :preview="preview" to="/contact" class="site-secondary-action">Contact</PublicLink>

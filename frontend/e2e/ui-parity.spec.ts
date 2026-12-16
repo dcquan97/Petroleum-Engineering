@@ -13,6 +13,13 @@ test('parity layout keeps the original hero, competency cards and navigation acr
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
     }
     await page.goto('/')
+    await expect(page.locator('.site-university')).toHaveText('The University of Danang – University of Science and Technology')
+    const brand = page.locator('.site-brand')
+    await expect(brand).toHaveAttribute('href', '/')
+    await expect(brand).toHaveAccessibleDescription('Faculty of Chemical Engineering')
+    await expect(brand.locator('.brand-programme')).toBeVisible()
+    await expect(brand.locator('img')).toBeVisible()
+    await expect.poll(() => brand.locator('img').evaluate(img => img instanceof HTMLImageElement ? img.naturalWidth : 0)).toBeGreaterThan(0)
     await expect(page.getByRole('img', { name: /process plant/ })).toBeVisible()
     await expect(page.locator('.competency-card')).toHaveCount(6)
     if (width <= 760) {

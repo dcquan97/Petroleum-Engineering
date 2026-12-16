@@ -133,7 +133,8 @@ test('site admin can publish approved branding and navigation while media remain
       await publicPage.reload({ waitUntil: 'domcontentloaded' })
       const brand = publicPage.getByRole('banner').getByRole('link', { name: title, exact: true })
       await expect(brand).toBeVisible()
-      await expect(brand.locator('img')).toHaveCount(0)
+      await expect(brand.locator('img')).toHaveAttribute('src', '/brand/dut.webp')
+      await expect(brand.locator('img')).toHaveJSProperty('naturalWidth', 160)
     }, { timeout: 22_000 })
   } catch (error) {
     await closeGuest().catch(() => {})
