@@ -46,7 +46,7 @@ export async function loadPublicPost(config: PublicUpstream, slug: string, kind:
   try {
     const response = await fetchPublished(config, `/api/v1/public/${kind}/${slug}`)
     if (response.status === 200) {
-      const record = parsePublishedPost(await readJson(response, 128 * 1024), slug, kind === 'pages')
+      const record = parsePublishedPost(await readJson(response, (kind === 'news' ? 192 : 128) * 1024), slug, kind === 'pages')
       return record ? { state: 'ready', record } : { state: 'missing' }
     }
     void response.body?.cancel().catch(() => {})

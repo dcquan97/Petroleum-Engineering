@@ -37,6 +37,6 @@ export function browserTestEnvironment(env: NodeJS.ProcessEnv, write: boolean): 
   }
 
   const childEnv = { ...env, CMS_E2E_ORIGIN: origin, CMS_E2E_WRITE: write ? 'true' : 'false' } as NodeJS.ProcessEnv
-  if (!write) for (const key of fixtureVariables) delete childEnv[key]
+  if (!write) for (const key of fixtureVariables) Reflect.deleteProperty(childEnv, key)
   return childEnv
 }

@@ -85,7 +85,7 @@ export default defineEventHandler(async (event) => {
     if (!allowedAdminCookies(path, setCookies)) throw new Error('Unexpected upstream cookie')
     for (const cookie of setCookies) appendResponseHeader(event, 'set-cookie', cookie)
     const retryAfter = response.headers.get('retry-after')
-    if (response.status === 429 && retryAfter && /^\d{1,3}$/.test(retryAfter)) setResponseHeader(event, 'retry-after', retryAfter)
+    if (response.status === 429 && retryAfter && /^\d{1,3}$/.test(retryAfter)) setResponseHeader(event, 'retry-after', Number(retryAfter))
     setResponseStatus(event, response.status)
     return result
   } catch {

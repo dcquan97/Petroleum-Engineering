@@ -1,3 +1,4 @@
+import type { ArticleDocument } from '../lib/article-document.ts'
 import type { VisualLayout } from './visual-page.ts'
 import type { AcademicKind } from './academic.ts'
 
@@ -15,6 +16,7 @@ export type Item = ContentFields & {
   status: 'draft' | 'published'
   version: number
   visualLayout?: VisualLayout | null
+  articleDocument?: ArticleDocument | null
   updatedAt?: string
   academicDetail?: string
   evidenceSource?: string
@@ -24,7 +26,7 @@ export type Item = ContentFields & {
   reviewerId?: number | null
 }
 export type ItemList = { items: Omit<Item, 'body'>[], hasMore: boolean }
-export type Revision = { id: number, action: string, actorId: number, createdAt: string, snapshot: ContentFields & { academic_detail?: string, evidence_source?: string, source_url?: string, review_state?: ReviewState } }
+export type Revision = { id: number, action: string, actorId: number, createdAt: string, snapshot: ContentFields & { article_document?: ArticleDocument | null, academic_detail?: string, evidence_source?: string, source_url?: string, review_state?: ReviewState } }
 
 export function canPublish(role: Role | undefined): boolean {
   return role === 'site_admin' || role === 'publisher'

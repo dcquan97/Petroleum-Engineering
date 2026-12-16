@@ -70,7 +70,8 @@ module Api
           fields = params.expect(item: [:kind, :slug, *ContentItem::EDITABLE, *ContentItem::EVIDENCE_FIELDS])
           item = site.content_items.build(fields.slice(:kind, :slug))
           authorize item
-          item.assign_attributes(with_visual_layout(item, fields.slice(*item.draft_fields).to_h))
+          draft = with_visual_layout(item, fields.slice(*item.draft_fields).to_h)
+          item.assign_attributes(with_article_document(item, draft))
           ContentItem.transaction do
             item.save!
             item.revise!(actor, "create")
@@ -83,8 +84,8 @@ module Api
             input = params[:item]
             raise ActionController::ParameterMissing.new(:item) unless input.is_a?(ActionController::Parameters)
 
-            fields = input.permit(*(@item.draft_fields - ["visual_layout"])).to_h
-            fields = with_visual_layout(@item, fields)
+            fields = input.permit(*(@item.draft_fields - %w[visual_layout article_document])).to_h
+            fields = with_article_document(@item, with_visual_layout(@item, fields))
             raise ActionController::ParameterMissing.new(:item) if fields.empty?
 
             @item.edit_draft!(fields)
@@ -134,6 +135,7 @@ module Api
             revision = @item.content_revisions.find(params[:revision_id])
             fields = revision.snapshot.slice(*@item.draft_fields)
             fields["visual_layout"] = revision.snapshot["visual_layout"] if @item.kind == "page"
+            fields["article_document"] = revision.snapshot["article_document"] if @item.kind == "post"
             @item.edit_draft!(fields)
           end
         end
@@ -172,6 +174,30 @@ module Api
           fields.merge("visual_layout" => value)
         end
 
+        def with_article_document(item, fields)
+          input = params[:item]
+          return fields unless input.key?(:article_document)
+
+          # Read the original JSON here because Rails parameter normalization can
+          # remove null entries from arrays before the closed schema sees them.
+          raw = request.raw_post
+          if raw.bytesize > 150_000
+            raise ActionController::ParameterMissing.new(:item)
+          end
+          payload = JSON.parse(raw)
+          submitted_item = payload["item"] if payload.is_a?(Hash)
+          value = submitted_item["article_document"] if submitted_item.is_a?(Hash)
+          body = ArticleDocument.body(value) if item.kind == "post"
+          if body.nil? || (input.key?(:body) && input[:body] != body)
+            item.errors.add(:article_document, "must be a valid post document with matching plain text.")
+            raise ActiveRecord::RecordInvalid.new(item)
+          end
+
+          fields.merge("article_document" => value, "body" => body)
+        rescue JSON::ParserError
+          raise ActionController::ParameterMissing.new(:item)
+        end
+
         def change(action, archived: false, revision_action: action.to_s)
           @item.with_lock do
             authorize @item, :"#{action}?"
@@ -196,6 +222,7 @@ module Api
           end
           if body
             result[:body] = item.body
+            result[:articleDocument] = item.article_document if item.kind == "post"
             result[:visualLayout] = item.visual_layout if item.kind == "page"
           end
           result

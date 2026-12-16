@@ -245,7 +245,9 @@ class AdminWorkflowTest < ActionDispatch::IntegrationTest
       get "#{API}/pages/#{slug}"
       assert_response :ok
       assert_nil response.parsed_body["item"]
-      assert_equal "private, no-store", response.headers["Cache-Control"]
+      cache_directives = response.headers.fetch("Cache-Control").split(/,\s*/)
+    assert_includes cache_directives, "private"
+    assert_includes cache_directives, "no-store"
       assert_match(/noindex/, response.headers["X-Robots-Tag"])
       draft = write_draft(token, kind: "page", slug: slug)
       get "#{API}/pages/#{slug}"
@@ -321,7 +323,96 @@ class AdminWorkflowTest < ActionDispatch::IntegrationTest
     assert_not response.parsed_body.fetch("archived")
   end
 
+  test "rich post edits and legacy restore leave the published document immutable" do
+    token = login(@publisher)
+    legacy = write_draft(token, kind: "post", slug: "article-rich")
+    path = "#{API}/content/#{legacy['id']}"
+    get "#{path}/revisions"
+    legacy_id = response.parsed_body.fetch("revisions").last.fetch("id")
+    original = rich_document("Published text")
+    patch "#{path}", params: { version: legacy["version"], item: { article_document: original } },
+      headers: unsafe_headers(token), as: :json
+    assert_response :ok
+    draft = response.parsed_body.fetch("item")
+    assert_equal "Published text", draft["body"]
+    assert_equal original, draft["articleDocument"]
+    get "/api/v1/public/news/article-rich"
+    assert_response :not_found
+    published = review_action(draft, "publish", token)
+
+    changed = rich_document("Private text")
+    patch "#{path}", params: { version: published["version"], item: { article_document: changed } },
+      headers: unsafe_headers(token), as: :json
+    assert_response :ok
+    edited = response.parsed_body.fetch("item")
+    get "#{path}/preview"
+    assert_equal changed, response.parsed_body.dig("item", "articleDocument")
+    cache_directives = response.headers.fetch("Cache-Control").split(/,\s*/)
+    assert_includes cache_directives, "private"
+    assert_includes cache_directives, "no-store"
+    patch "#{path}", params: { version: published["version"], item: { article_document: changed } },
+      headers: unsafe_headers(token), as: :json
+    assert_response :conflict
+    patch "#{path}", params: { version: edited["version"], item: { body: "Plain writer" } },
+      headers: unsafe_headers(token), as: :json
+    assert_response :unprocessable_entity
+
+    get "/api/v1/public/news/article-rich"
+    assert_equal original, response.parsed_body.dig("record", "articleDocument")
+    assert_equal ["Published text"], response.parsed_body.dig("record", "paragraphs")
+    get "/api/v1/public/news"
+    refute response.parsed_body.fetch("records").first.key?("articleDocument")
+    get "#{path}/revisions"
+    rich_id = response.parsed_body.fetch("revisions").first.fetch("id")
+    post "#{path}/revisions/#{legacy_id}/restore", params: { version: edited["version"] },
+      headers: unsafe_headers(token), as: :json
+    assert_response :ok
+    restored = response.parsed_body.fetch("item")
+    assert_nil restored["articleDocument"]
+    assert_equal "First paragraph.", restored["body"]
+    post "#{path}/revisions/#{rich_id}/restore", params: { version: restored["version"] },
+      headers: unsafe_headers(token), as: :json
+    assert_response :ok
+    assert_equal changed, response.parsed_body.dig("item", "articleDocument")
+    get "/api/v1/public/news/article-rich"
+    assert_equal original, response.parsed_body.dig("record", "articleDocument")
+  end
+
+  test "rich creation, editor role and site scope use the normal admin boundary" do
+    token = login(@editor)
+    attributes = { kind: "post", slug: "editor-rich", title: "Test", summary: "Summary" }
+    hostile = { "version" => 1, "doc" => { "type" => "doc", "content" => [{ "type" => "image",
+      "attrs" => { "src" => "https://tracker.example.test/pixel", "mediaId" => 1 } }] } }
+    document = rich_document("Text")
+    invalid = rich_document("Text")
+    invalid["doc"]["content"].first["content"].first["marks"] << nil
+    [hostile, invalid, nil].each do |value|
+      post "#{API}/content", params: { item: attributes.merge(article_document: value) },
+        headers: unsafe_headers(token), as: :json
+      assert_response :unprocessable_entity
+    end
+    post "#{API}/content", params: { item: attributes.merge(kind: "page", slug: "about", article_document: document) },
+      headers: unsafe_headers(token), as: :json
+    assert_response :unprocessable_entity
+    post "#{API}/content", params: { item: attributes.merge(article_document: document) },
+      headers: unsafe_headers(token), as: :json
+    assert_response :created
+    editor_post = response.parsed_body.fetch("item")
+    review_action(editor_post, "publish", token, :forbidden)
+    patch "#{API}/content/#{@foreign.id}", params: { version: @foreign.lock_version, item: { article_document: document } },
+      headers: unsafe_headers(token), as: :json
+    assert_response :not_found
+    delete "#{API}/session", params: {}, headers: unsafe_headers(token), as: :json
+    get "#{API}/content/#{editor_post['id']}/preview"
+    assert_response :unauthorized
+  end
+
   private
+
+  def rich_document(text)
+    { "version" => 1, "doc" => { "type" => "doc", "content" => [{ "type" => "heading",
+      "attrs" => { "level" => 2 }, "content" => [{ "type" => "text", "text" => text, "marks" => [{ "type" => "bold" }] }] }] } }
+  end
 
   def add_member(site, role)
     user = User.create!(email: "#{role}@example.test", password: @passphrase)

@@ -27,6 +27,7 @@ class ContentItem < ApplicationRecord
   validate :validate_evidence_url, if: :academic?
   validate :public_paragraph_limits
   validate :validate_visual_layout
+  validate :validate_article_document
   validates :title, :summary, :body, format: { without: /\x00/ }, if: -> { kind == "page" }
 
   def academic?
@@ -36,6 +37,8 @@ class ContentItem < ApplicationRecord
   def draft_fields
     return EDITABLE + EVIDENCE_FIELDS if academic?
     return EDITABLE + ["visual_layout"] if kind == "page"
+
+    return EDITABLE + ["article_document"] if kind == "post"
 
     EDITABLE
   end
@@ -81,6 +84,7 @@ class ContentItem < ApplicationRecord
       slug: slug, title: title, summary: summary, paragraphs: paragraphs, status: "published",
       verificationStatus: "approved", publishedAt: now, reviewedAt: now
     }
+    payload[:articleDocument] = article_document if kind == "post" && article_document
     if academic?
       payload.merge!(academicKind: kind, academicDetail: academic_detail, evidenceSource: evidence_source,
         sourceUrl: source_url, reviewedAt: reviewed_at.utc.iso8601(3))
@@ -93,7 +97,10 @@ class ContentItem < ApplicationRecord
       end
       payload[:visualLayout] = visual_layout
     end
-    update!(status: "published", published_payload: payload)
+    transaction do
+      validate_published_article_media!
+      update!(status: "published", published_payload: payload)
+    end
   end
 
   def paragraphs
@@ -133,6 +140,37 @@ class ContentItem < ApplicationRecord
     if will_save_change_to_visual_layout? && key.present? && !site.media_assets.exists?(media_type: "image/png", public_key: key)
       errors.add(:visual_layout, "requires a PNG from this site.")
     end
+  end
+
+  def validate_article_document
+    return if article_document.nil?
+
+    compatible_body = ArticleDocument.body(article_document) if kind == "post"
+    if compatible_body.nil?
+      errors.add(:article_document, "has an invalid or oversized article document.")
+    elsif body != compatible_body
+      errors.add(:body, "must match the article document. Send article changes as a document.")
+    elsif will_save_change_to_article_document?
+      keys = ArticleDocument.media_references(article_document).uniq
+      if keys.any? && site.media_assets.where(media_type: "image/png", public_key: keys).count != keys.size
+        errors.add(:article_document, "requires PNG images from this site.")
+      end
+    end
+  end
+
+  def validate_published_article_media!
+    return if article_document.nil?
+
+    if ArticleDocument.body(article_document)
+      keys = ArticleDocument.media_references(article_document).uniq
+      return if keys.empty?
+      # Share row locks with media unpublish. Acquire multiple assets in ID order.
+      visible = site.media_assets.publicly_visible.where(public_key: keys).order(:id).lock.to_a
+      return if visible.size == keys.size
+    end
+
+    errors.add(:article_document, "requires valid article data and published images from this site.")
+    raise ActiveRecord::RecordInvalid.new(self)
   end
 
   def validate_evidence_url

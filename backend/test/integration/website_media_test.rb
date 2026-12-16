@@ -198,12 +198,116 @@ class WebsiteMediaRequestTest < ActionDispatch::IntegrationTest
     assert_equal "", response.parsed_body.dig("record", "visualLayout", "home", "heroImage")
   end
 
+  test "article media stays private until approved and published snapshots prevent media unpublish" do
+    editor_token = login(@editor, @site)
+    inline = upload_png(editor_token)
+    cover = upload_png(editor_token)
+    foreign_token = login(@other_admin, @other)
+    foreign = upload_png(foreign_token)
+    get "#{API}/media/#{inline.fetch('id')}/file"
+    assert_response :not_found
+
+    editor_token = login(@editor, @site)
+    document = media_article(inline.fetch("key"), cover.fetch("key"))
+    fields = { kind: "post", slug: "article-with-media", title: "Article", summary: "Summary" }
+    remote = document.deep_dup
+    remote["cover"]["src"] = "https://tracker.example.test/pixel"
+    [media_article(foreign.fetch("key"), cover.fetch("key")),
+      media_article(inline.fetch("key"), foreign.fetch("key")), remote].each do |invalid|
+      post "#{API}/content", params: { item: fields.merge(article_document: invalid) },
+        as: :json, headers: headers_for(editor_token)
+      assert_response :unprocessable_entity
+    end
+
+    post "#{API}/content", params: { item: fields.merge(article_document: document) }, as: :json, headers: headers_for(nil)
+    assert_response :forbidden
+    post "#{API}/content", params: { item: fields.merge(article_document: document) },
+      as: :json, headers: headers_for(editor_token)
+    assert_response :created
+    item = response.parsed_body.fetch("item")
+    content = "#{API}/content/#{item.fetch('id')}"
+    public_post = "/api/v1/public/news/article-with-media"
+    get "#{content}/preview"
+    assert_equal document, response.parsed_body.dig("item", "articleDocument")
+    get "#{API}/media/#{cover.fetch('id')}/file"
+    assert_response :ok
+    assert_includes response.headers.fetch("Cache-Control"), "no-store"
+    get "/api/v1/public/media/#{cover.fetch('key')}"
+    assert_response :not_found
+    get public_post
+    assert_response :not_found
+    post "#{content}/publish", params: { version: item.fetch("version") }, as: :json, headers: headers_for(editor_token)
+    assert_response :forbidden
+
+    token = login(@admin, @site)
+    post "#{API}/media/#{inline.fetch('id')}/publish", params: {}, as: :json, headers: headers_for(token)
+    assert_response :ok
+    post "#{content}/publish", params: { version: item.fetch("version") }, as: :json, headers: headers_for(token)
+    assert_response :unprocessable_entity
+    post "#{API}/media/#{cover.fetch('id')}/publish", params: {}, as: :json, headers: headers_for(token)
+    assert_response :ok
+    post "#{content}/publish", params: { version: item.fetch("version") }, as: :json, headers: headers_for(token)
+    assert_response :ok
+    published = response.parsed_body.fetch("item")
+    get public_post
+    assert_equal document, response.parsed_body.dig("record", "articleDocument")
+    assert_equal ["Article body"], response.parsed_body.dig("record", "paragraphs")
+    get "/api/v1/public/news"
+    refute response.parsed_body.fetch("records").first.key?("articleDocument")
+
+    changed = document.except("cover").deep_dup
+    changed["doc"]["content"].pop
+    changed["seo"]["title"] = "Private SEO change"
+    patch content, params: { item: { article_document: changed }, version: published.fetch("version") },
+      as: :json, headers: headers_for(token)
+    assert_response :ok
+    edited = response.parsed_body.fetch("item")
+    [inline, cover].each do |asset|
+      post "#{API}/media/#{asset.fetch('id')}/unpublish", params: {}, as: :json, headers: headers_for(token)
+      assert_response :unprocessable_entity
+    end
+    get public_post
+    assert_equal document, response.parsed_body.dig("record", "articleDocument")
+
+    # A stale/inconsistent stored snapshot can still serve text without leaking a private key.
+    record = @site.content_items.find(item.fetch("id"))
+    record.update_column(:published_payload, record.published_payload.merge("articleDocument" =>
+      media_article(inline.fetch("key"), foreign.fetch("key"))))
+    get public_post
+    assert_nil response.parsed_body.dig("record", "articleDocument")
+    assert_equal ["Article body"], response.parsed_body.dig("record", "paragraphs")
+
+    get "#{content}/revisions"
+    original_revision = response.parsed_body.fetch("revisions").find { |revision| revision["action"] == "create" }
+    post "#{content}/revisions/#{original_revision.fetch('id')}/restore",
+      params: { version: edited.fetch("version") }, as: :json, headers: headers_for(token)
+    assert_response :ok
+    restored = response.parsed_body.fetch("item")
+    assert_equal document, restored.fetch("articleDocument")
+    post "#{content}/unpublish", params: { version: restored.fetch("version") }, as: :json, headers: headers_for(token)
+    assert_response :ok
+    [inline, cover].each do |asset|
+      post "#{API}/media/#{asset.fetch('id')}/unpublish", params: {}, as: :json, headers: headers_for(token)
+      assert_response :ok
+    end
+  end
+
   private
 
   def add_member(site, role)
     user = User.create!(email: "#{site.slug}-#{role}@example.test", password: @passphrase)
     Membership.create!(site: site, user: user, role: role)
     user
+  end
+
+  def media_article(inline_key, cover_key)
+    { "version" => 2,
+      "doc" => { "type" => "doc", "content" => [
+        { "type" => "paragraph", "content" => [{ "type" => "text", "text" => "Article body" }] },
+        { "type" => "articleImage", "attrs" => { "key" => inline_key, "alt" => "Inline image", "caption" => "Inline caption" } }
+      ] },
+      "cover" => { "key" => cover_key, "alt" => "Cover image", "caption" => "Cover caption" },
+      "seo" => { "title" => "Article SEO", "description" => "Article search description" } }
   end
 
   def headers_for(csrf)

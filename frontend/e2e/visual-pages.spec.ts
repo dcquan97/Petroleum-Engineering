@@ -128,10 +128,10 @@ test.describe('visual editing on the disposable site', () => {
 
   test('an in-flight page response after logout cannot place drafts in the next screen', async ({ page }) => {
     await loginPublisher(page)
-    const held = Promise.withResolvers<void>()
-    const entered = Promise.withResolvers<void>()
+    const held = Promise.withResolvers<undefined>()
+    const entered = Promise.withResolvers<undefined>()
     await page.route('**/api/v1/admin/pages/about', async (route) => {
-      entered.resolve()
+      entered.resolve(undefined)
       await held.promise
       await route.fulfill({ json: { item: { title: 'stale-private-title' } }, headers: { 'cache-control': 'private, no-store' } }).catch(() => {})
     })
@@ -140,11 +140,11 @@ test.describe('visual editing on the disposable site', () => {
       await entered.promise
       await page.getByRole('button', { name: 'Đăng xuất' }).click()
       await expect(page).toHaveURL(/\/admin\/login$/)
-      held.resolve()
+      held.resolve(undefined)
       await expect(page.getByText('stale-private-title')).toHaveCount(0)
       expect((await page.request.get('/api/v1/admin/pages/about')).status()).toBe(401)
     } finally {
-      held.resolve()
+      held.resolve(undefined)
     }
   })
 })

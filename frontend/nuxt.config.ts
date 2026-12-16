@@ -5,7 +5,7 @@ const cmsBuild = resolveCmsBuild(process.env)
 const frontendPreview = cmsBuild.mode === 'preview'
 const adminHeaders = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' }
 const adminPageRules = frontendPreview
-  ? { headers: adminHeaders, redirect: { to: '/', statusCode: 302 } }
+  ? { headers: adminHeaders, redirect: { to: '/', statusCode: 302 as const } }
   : { headers: adminHeaders }
 
 export default defineNuxtConfig({

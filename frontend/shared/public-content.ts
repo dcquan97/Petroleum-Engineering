@@ -1,11 +1,15 @@
+import { parseArticleDocument } from '../lib/article-document.ts'
+import { articlePreviewParagraphs } from '../lib/article-preview.ts'
+import type { ArticleDocument } from '../lib/article-document.ts'
 import { safeHttpsUrl } from '../lib/safe-url.ts'
-export { safeHttpsUrl } from '../lib/safe-url.ts'
 import { isAcademicKind } from './academic.ts'
 import type { AcademicKind } from './academic.ts'
 import { isPublicPage, isSlug } from '../lib/site-routes.ts'
 
 import { parseVisualLayout } from '../lib/visual-page.ts'
 import type { VisualLayout } from '../lib/visual-page.ts'
+
+export { safeHttpsUrl } from '../lib/safe-url.ts'
 
 export const collections = ['research', 'programme', 'people', 'global', 'alumni', 'news', 'impact'] as const
 export type Collection = typeof collections[number]
@@ -17,6 +21,7 @@ export type PublicRecord = {
   publishedAt: string
   paragraphs: string[]
   visualLayout?: VisualLayout
+  articleDocument?: ArticleDocument
   sourceUrl?: string
   academic?: {
     kind: AcademicKind
@@ -66,7 +71,8 @@ export function parsePublishedRecord(value: unknown, now = Date.now(), fixedPage
   if (record.paragraphs !== undefined) {
     if (!Array.isArray(record.paragraphs) || record.paragraphs.length > 30) return
     for (const paragraph of record.paragraphs) {
-      if (!safeText(paragraph, 3000)) return
+      if (typeof paragraph !== 'string' || paragraph.length > 6000
+        || [...paragraph].length > 3000 || !/[^\p{White_Space}]/u.test(paragraph)) return
       paragraphs.push(paragraph)
     }
   }
@@ -105,5 +111,16 @@ export function parsePublishedList(value: unknown, allowedKinds?: readonly Acade
 
 export function parsePublishedPost(value: unknown, slug: string, fixedPage = false): PublicRecord | undefined {
   const record = parsePublishedRecord(object(value)?.record, Date.now(), fixedPage)
-  return record?.slug === slug && !record.academic ? record : undefined
+  if (!record || record.slug !== slug || record.academic) return
+  if (!fixedPage) {
+    const article = parseArticleDocument(object(object(value)?.record)?.articleDocument)
+    if (article) {
+      const paragraphs = articlePreviewParagraphs(article.body)
+      if (paragraphs.length === record.paragraphs.length
+        && paragraphs.every((paragraph, index) => paragraph === record.paragraphs[index])) {
+        record.articleDocument = article.document
+      }
+    }
+  }
+  return record
 }

@@ -36,7 +36,7 @@ export function useAdminApi() {
   async function getPng(id: number, signal: AbortSignal) {
     const started = generation.value
     try {
-      const response = await $fetch<Blob, 'blob'>(`/api/v1/admin/media/${id}/file`, {
+      const response = await $fetch<Blob>(`/api/v1/admin/media/${id}/file`, {
         responseType: 'blob', retry: 0, cache: 'no-store', credentials: 'same-origin', signal,
       })
       if (started !== generation.value || !identity.value || response.type !== 'image/png') return

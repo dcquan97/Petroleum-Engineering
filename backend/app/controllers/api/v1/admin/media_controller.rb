@@ -54,7 +54,13 @@ module Api
         end
 
         def unpublish
-          change_publication(:unpublish) { @asset.update!(publisher: nil, published_at: nil) }
+          change_publication(:unpublish) do
+            if PublishedContent.references_article_media?(site, @asset.public_key)
+              @asset.errors.add(:base, "This image is used by a published article. Replace it and republish the article, or unpublish the article first.")
+              raise ActiveRecord::RecordInvalid.new(@asset)
+            end
+            @asset.update!(publisher: nil, published_at: nil)
+          end
         end
 
         private

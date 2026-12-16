@@ -3,6 +3,11 @@ import { academicKinds, isAcademicKind } from '#shared/academic'
 import { detailLabels, kindLabels, reviewLabels } from '~/utils/academic-copy'
 import { canPublish } from '#shared/admin'
 import type { ContentFields, EvidenceFields, Item, ItemKind, Revision } from '#shared/admin'
+import { articleFromPlainText, articlePlainText, articleSeoDescriptionLimit, articleSeoTitleLimit, articleSlug, articleWordCount, parseArticleDocument } from '~~/lib/article-document'
+import type { ArticleDocument, ArticleImage, ArticleSeo } from '~~/lib/article-document'
+import { articlePreviewParagraphs } from '~~/lib/article-preview'
+import { mediaPath } from '#shared/website'
+import type { MediaAsset } from '#shared/website'
 import { publicPaths } from '~~/lib/site-routes'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: route => route.path })
@@ -11,7 +16,7 @@ const id = String(route.params.id ?? '')
 const academicScope = route.query.scope === 'academic'
 const creating = id === 'new'
 const endpoint = `content/${id}`
-const { request, identity } = useAdminApi()
+const { request, identity, generation } = useAdminApi()
 const item = ref<Item>()
 const kind = ref<ItemKind>(academicScope ? 'faculty' : 'post')
 const activeKind = computed(() => item.value?.kind ?? kind.value)
@@ -19,15 +24,35 @@ const academicKind = computed(() => isAcademicKind(activeKind.value) ? activeKin
 const listLocation = computed(() => ({ path: '/admin/content', query: academicScope || academicKind.value ? { scope: 'academic' } : {} }))
 const evidence = reactive<EvidenceFields>({ academicDetail: '', evidenceSource: '', sourceUrl: '' })
 const slug = ref('')
+const slugOverridden = ref(false)
 const form = reactive<ContentFields>({ title: '', summary: '', body: '' })
+const rich = ref<ArticleDocument | null>(creating && !academicScope ? articleFromPlainText('') : null)
+const richLoaded = ref<string>()
 const preview = ref<Item>()
+const articleDialog = useTemplateRef<HTMLDialogElement>('articleDialog')
+const previewOpen = ref(false)
+const previewAssetIds = ref<Record<string, number>>({})
+const previewMediaStatus = ref('')
+let previewRequest = 0
+const coverPickerOpen = ref(false)
+const articlePreviewButton = useTemplateRef<HTMLButtonElement>('articlePreviewButton')
+const cover = computed(() => rich.value?.version === 2 ? rich.value.cover : undefined)
+const seo = computed(() => rich.value?.version === 2 ? rich.value.seo : undefined)
+const articleText = computed(() => rich.value ? articlePlainText(rich.value) : form.body)
+const article = computed(() => rich.value ? parseArticleDocument(rich.value) : undefined)
+const articleParagraphs = computed(() => articlePreviewParagraphs(articleText.value))
+const wordCount = computed(() => articleWordCount(articleText.value))
+const exceedsParagraphLimits = computed(() => articleParagraphs.value.length > 30
+  || articleParagraphs.value.some(paragraph => [...paragraph].length > 3000))
 const revisions = ref<Revision[]>()
 const working = ref(false)
 const loading = ref(!creating)
 const error = ref('')
+const conflict = ref(false)
 const notice = ref('')
 const dirty = computed(() => item.value && (
   item.value.title !== form.title || item.value.summary !== form.summary || item.value.body !== form.body
+  || (activeKind.value === 'post' && (rich.value ? JSON.stringify(article.value?.document ?? rich.value) : undefined) !== richLoaded.value)
   || (academicKind.value && (
     item.value.academicDetail !== evidence.academicDetail
     || item.value.evidenceSource !== evidence.evidenceSource || item.value.sourceUrl !== evidence.sourceUrl
@@ -44,11 +69,93 @@ const workflowNotices: Record<string, string> = {
 
 useSeoMeta({ title: creating ? 'Tạo bản nháp' : 'Sửa nội dung' })
 
+watch(() => form.title, (title) => {
+  if (creating && kind.value === 'post' && !slugOverridden.value) slug.value = articleSlug(title)
+})
+
+function changeKind() {
+  if (kind.value === 'post') rich.value = articleFromPlainText(form.body)
+  else if (rich.value) {
+    form.body = articleText.value
+    rich.value = null
+  }
+  resetSlug()
+}
+
+function resetSlug() {
+  slugOverridden.value = false
+  slug.value = kind.value === 'post' ? articleSlug(form.title) : ''
+}
+
+function enableRich() {
+  const converted = parseArticleDocument(articleFromPlainText(form.body))
+  if (!converted || converted.body !== form.body) {
+    error.value = 'Văn bản vượt giới hạn của trình soạn thảo. Hãy giữ bản văn bản hoặc chỉnh nội dung trước khi chuyển.'
+    return
+  }
+  error.value = ''
+  rich.value = converted.document
+}
+
+function setCover(image?: ArticleImage) {
+  if (!rich.value) return
+  const document: ArticleDocument = { ...rich.value, version: 2 }
+  if (image) document.cover = image
+  else delete document.cover
+  rich.value = document
+  coverPickerOpen.value = false
+}
+
+function setSeo(field: keyof ArticleSeo, event: Event) {
+  if (!rich.value) return
+  const value = (event.target as HTMLInputElement).value
+  rich.value = { ...rich.value, version: 2, seo: { title: '', description: '', ...seo.value, [field]: value } }
+}
+
+async function openArticlePreview() {
+  if (!articleDialog.value) return
+  previewOpen.value = true
+  articleDialog.value.showModal()
+  const doc = article.value?.document
+  if (doc?.version !== 2 || (!doc.cover && !doc.doc.content?.some(node => node.type === 'articleImage'))) return
+
+  const started = ++previewRequest
+  previewMediaStatus.value = 'Đang tải thông tin ảnh…'
+  try {
+    const { assets } = await request<{ assets: MediaAsset[] }>('media')
+    if (started !== previewRequest) return
+    previewAssetIds.value = Object.fromEntries(assets
+      .filter(asset => asset.mediaType === 'image/png' && mediaPath(asset.key))
+      .map(asset => [asset.key, asset.id]))
+    previewMediaStatus.value = ''
+  } catch (cause) {
+    if (started === previewRequest) previewMediaStatus.value = adminError(cause)
+  }
+}
+
+function clearArticlePreview() {
+  ++previewRequest
+  previewOpen.value = false
+  previewAssetIds.value = {}
+  previewMediaStatus.value = ''
+}
+
+function closeArticlePreview() {
+  // A queued close event must not clear a dialog that has since reopened.
+  if (articleDialog.value?.open) return
+  clearArticlePreview()
+  articlePreviewButton.value?.focus()
+}
+
 function setItem(value: Item) {
   item.value = value
   form.title = value.title
   form.summary = value.summary
   form.body = value.body
+  rich.value = parseArticleDocument(value.articleDocument)?.document ?? null
+  coverPickerOpen.value = false
+  richLoaded.value = rich.value ? JSON.stringify(rich.value) : undefined
+  conflict.value = false
   evidence.academicDetail = value.academicDetail ?? ''
   evidence.evidenceSource = value.evidenceSource ?? ''
   evidence.sourceUrl = value.sourceUrl ?? ''
@@ -64,7 +171,11 @@ async function run(action: () => Promise<void>) {
   try {
     await action()
   } catch (cause) {
-    error.value = adminError(cause)
+    const response = cause as { data?: { error?: string } }
+    conflict.value = response.data?.error === 'version_conflict'
+    error.value = conflict.value
+      ? 'Bản nháp đã thay đổi trong phiên khác. Nội dung đang sửa vẫn còn trong biểu mẫu.'
+      : adminError(cause)
   } finally {
     working.value = false
   }
@@ -81,10 +192,19 @@ function load() {
 }
 
 function save() {
+  if (rich.value && !article.value) {
+    error.value = 'Nội dung vượt giới hạn hoặc có định dạng chưa được hỗ trợ.'
+    return
+  }
   return run(async () => {
-    const fields = academicKind.value
-      ? { ...form, academic_detail: evidence.academicDetail, evidence_source: evidence.evidenceSource, source_url: evidence.sourceUrl }
-      : { ...form }
+    let fields: Record<string, unknown> = { ...form }
+    if (article.value) {
+      fields = { title: form.title, summary: form.summary, article_document: article.value.document }
+    } else if (academicKind.value) {
+      Object.assign(fields, {
+        academic_detail: evidence.academicDetail, evidence_source: evidence.evidenceSource, source_url: evidence.sourceUrl,
+      })
+    }
     if (creating) {
       const data = await request<{ item: Item }>('content', 'POST', { item: { ...fields, kind: kind.value, slug: slug.value } })
       await navigateTo({ path: `/admin/content/${data.item.id}`, query: listLocation.value.query })
@@ -125,6 +245,30 @@ function showRevisions() {
   })
 }
 
+function reloadConflictedDraft() {
+  if (confirm('Tải bản nháp mới nhất và bỏ các thay đổi trong biểu mẫu?')) void load()
+}
+
+watch(generation, () => {
+  articleDialog.value?.close()
+  clearArticlePreview()
+  coverPickerOpen.value = false
+  item.value = undefined
+  preview.value = undefined
+  revisions.value = undefined
+  rich.value = null
+  richLoaded.value = undefined
+  Object.assign(form, { title: '', summary: '', body: '' })
+  Object.assign(evidence, { academicDetail: '', evidenceSource: '', sourceUrl: '' })
+  resetSlug()
+  error.value = ''
+  notice.value = ''
+  conflict.value = false
+  if (!identity.value) void navigateTo('/admin/login', { replace: true })
+  else if (creating && kind.value === 'post') rich.value = articleFromPlainText('')
+})
+
+
 onMounted(() => { if (!creating) void load() })
 </script>
 
@@ -135,44 +279,80 @@ onMounted(() => { if (!creating) void load() })
     <NuxtLink v-if="academicKind" to="/admin/guide#hoc-thuat" class="site-text-link">Hướng dẫn duyệt minh chứng</NuxtLink>
     <NuxtLink v-else to="/admin/guide#ban-nhap" class="site-text-link">Hướng dẫn biên tập</NuxtLink>
     <p v-if="error" role="alert">{{ error }}</p>
+    <button v-if="conflict" class="admin-button" type="button" :disabled="working" @click="reloadConflictedDraft">Tải bản mới nhất</button>
     <p v-if="notice" role="status">{{ notice }}</p>
     <p v-if="loading" role="status">Đang tải…</p>
     <button v-else-if="!creating && !item" class="admin-button" type="button" @click="load">Tải lại</button>
 
-    <div v-if="creating || item" class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <form class="admin-panel admin-form" @submit.prevent="save">
-        <template v-if="creating">
-          <label>Loại nội dung
-            <select v-model="kind" @change="slug = ''">
-              <option value="post">Bài viết</option>
-              <option value="page">Trang</option>
-              <option v-for="option in academicKinds" :key="option" :value="option">{{ kindLabels[option] }}</option>
-            </select>
-          </label>
-          <label v-if="kind === 'page'">Trang công khai
-            <select v-model="slug" required>
-              <option value="" disabled>Chọn trang</option>
-              <option v-for="(path, key) in publicPaths" :key="key" :value="key">{{ path }}</option>
-            </select>
-          </label>
-          <label v-else>{{ academicKind ? 'Slug hồ sơ học thuật' : 'Slug bài viết' }}
-            <input v-model.trim="slug" required maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocapitalize="none">
-          </label>
-        </template>
-        <p v-if="item">{{ kindLabels[item.kind] }} · {{ item.slug }}</p>
-        <label>Tiêu đề <input v-model="form.title" required maxlength="180"></label>
-        <label>Tóm tắt <textarea v-model="form.summary" rows="3" maxlength="700" /></label>
-        <label>Nội dung văn bản <textarea v-model="form.body" rows="12" :maxlength="academicKind ? 3000 : 24000" /></label>
-        <template v-if="academicKind">
-          <label>{{ detailLabels[academicKind] }} <input v-model="evidence.academicDetail" maxlength="180"></label>
-          <label>Tên nguồn minh chứng <input v-model="evidence.evidenceSource" maxlength="180"></label>
-          <label>URL minh chứng (HTTPS)
-            <input v-model.trim="evidence.sourceUrl" type="url" inputmode="url" maxlength="2048" autocapitalize="none">
-          </label>
-          <p class="text-sm">Có thể lưu nháp khi thiếu minh chứng. Cần tóm tắt, nội dung và nguồn có URL HTTPS trước khi gửi duyệt.</p>
-        </template>
-        <p class="text-sm">Dùng một dòng trống giữa các đoạn. Tối đa 30 đoạn, mỗi đoạn 3.000 ký tự.</p>
-        <button class="admin-button" type="submit" :disabled="working">Lưu bản nháp</button>
+    <div v-if="identity && (creating || item)" class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <form class="admin-panel min-w-0" @submit.prevent="save">
+        <fieldset class="admin-form" :disabled="working">
+          <template v-if="creating">
+            <label>Loại nội dung
+              <select v-model="kind" @change="changeKind">
+                <option value="post">Bài viết</option>
+                <option value="page">Trang</option>
+                <option v-for="option in academicKinds" :key="option" :value="option">{{ kindLabels[option] }}</option>
+              </select>
+            </label>
+            <label v-if="kind === 'page'">Trang công khai
+              <select v-model="slug" required>
+                <option value="" disabled>Chọn trang</option>
+                <option v-for="(path, key) in publicPaths" :key="key" :value="key">{{ path }}</option>
+              </select>
+            </label>
+            <label v-else>{{ academicKind ? 'Slug hồ sơ học thuật' : 'Slug bài viết' }}
+              <input v-model.trim="slug" required maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocapitalize="none" @input="slugOverridden = true">
+            </label>
+            <button v-if="kind === 'post' && slugOverridden" type="button" class="site-text-link justify-self-start" @click="resetSlug">Dùng slug từ tiêu đề</button>
+          </template>
+          <p v-if="item">{{ kindLabels[item.kind] }} · {{ item.slug }}</p>
+          <label>Tiêu đề <input v-model="form.title" required maxlength="180"></label>
+          <label>Tóm tắt <textarea v-model="form.summary" rows="3" maxlength="700" /></label>
+          <template v-if="activeKind === 'post' && rich">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-semibold">Nội dung bài viết</h2>
+              <span class="text-sm">{{ wordCount }} từ</span>
+            </div>
+            <ArticleRichEditor v-model="rich" :disabled="working" />
+            <div class="grid gap-2">
+              <p v-if="cover">Ảnh bìa hiện tại · {{ cover.alt }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="admin-button" :aria-expanded="coverPickerOpen"
+                  @click="coverPickerOpen = !coverPickerOpen">{{ cover ? 'Đổi hoặc sửa ảnh bìa' : 'Chọn ảnh bìa' }}</button>
+                <button v-if="cover" type="button" class="admin-button" @click="setCover()">Gỡ ảnh bìa</button>
+              </div>
+              <ArticleMediaPicker v-if="coverPickerOpen" :initial="cover" :disabled="working"
+                action="Áp dụng ảnh bìa" @select="setCover" @cancel="coverPickerOpen = false" />
+            </div>
+            <label>Tiêu đề SEO
+              <input :value="seo?.title ?? ''" :maxlength="articleSeoTitleLimit" @input="setSeo('title', $event)">
+            </label>
+            <label>Mô tả SEO
+              <input :value="seo?.description ?? ''" :maxlength="articleSeoDescriptionLimit" @input="setSeo('description', $event)">
+            </label>
+            <p class="text-sm">Để trống để dùng tiêu đề và tóm tắt của bài viết.</p>
+            <p v-if="!article" class="text-sm" role="status">Nội dung vượt giới hạn hoặc có định dạng chưa được hỗ trợ.</p>
+          </template>
+          <template v-else>
+            <label>Nội dung văn bản <textarea v-model="form.body" rows="12" :maxlength="academicKind ? 3000 : 24000" /></label>
+            <p class="text-sm">Dùng một dòng trống giữa các đoạn. Tối đa 30 đoạn, mỗi đoạn 3.000 ký tự.</p>
+            <button v-if="activeKind === 'post'" type="button" class="admin-button justify-self-start" @click="enableRich">Bật định dạng bài viết</button>
+          </template>
+          <template v-if="academicKind">
+            <label>{{ detailLabels[academicKind] }} <input v-model="evidence.academicDetail" maxlength="180"></label>
+            <label>Tên nguồn minh chứng <input v-model="evidence.evidenceSource" maxlength="180"></label>
+            <label>URL minh chứng (HTTPS)
+              <input v-model.trim="evidence.sourceUrl" type="url" inputmode="url" maxlength="2048" autocapitalize="none">
+            </label>
+            <p class="text-sm">Có thể lưu nháp khi thiếu minh chứng. Cần tóm tắt, nội dung và nguồn có URL HTTPS trước khi gửi duyệt.</p>
+          </template>
+          <div class="flex flex-wrap gap-2">
+            <button class="admin-button" type="submit" :disabled="working || (!!rich && !article)">Lưu bản nháp</button>
+            <button v-if="activeKind === 'post'" ref="articlePreviewButton" type="button" class="admin-button"
+              aria-haspopup="dialog" @click="openArticlePreview">Xem trước</button>
+          </div>
+        </fieldset>
       </form>
 
       <div v-if="item" class="admin-panel">
@@ -184,7 +364,7 @@ onMounted(() => { if (!creating) void load() })
         </p>
         <p v-if="dirty">Lưu phần đang sửa trước khi dùng các thao tác dưới đây.</p>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="admin-button" :disabled="working || dirty" @click="showPreview">Xem trước</button>
+          <button v-if="activeKind !== 'post'" type="button" class="admin-button" :disabled="working || dirty" @click="showPreview">Xem trước</button>
           <button type="button" class="admin-button" :disabled="working" @click="showRevisions">Lịch sử phiên bản</button>
           <button v-if="item.reviewState === 'draft'" type="button" class="admin-button" :disabled="working || dirty"
             @click="workflow('submit_review', 'Gửi bản nháp và minh chứng hiện tại để duyệt?')">Gửi duyệt</button>
@@ -206,6 +386,20 @@ onMounted(() => { if (!creating) void load() })
       </div>
     </div>
 
+    <dialog v-if="identity && activeKind === 'post' && (creating || item)" ref="articleDialog" class="article-preview-dialog admin-panel"
+      aria-labelledby="article-preview-heading" @close="closeArticlePreview">
+      <header class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="article-preview-heading" class="text-xl font-semibold">Xem trước bản nháp riêng tư</h2>
+        <button type="button" class="admin-button" autofocus @click="articleDialog?.close()">Đóng xem trước</button>
+      </header>
+      <p class="text-sm">Đang xem nội dung trong biểu mẫu. Thao tác xem trước không lưu hoặc xuất bản.</p>
+      <p v-if="exceedsParagraphLimits" class="text-sm">Nội dung vượt giới hạn 30 đoạn hoặc 3.000 ký tự mỗi đoạn.</p>
+      <p v-else-if="rich && !article" class="text-sm">Xem trước dưới dạng văn bản vì định dạng hoặc kích thước vượt giới hạn.</p>
+      <p v-if="previewMediaStatus" role="status">{{ previewMediaStatus }}</p>
+      <PublicArticleView v-if="previewOpen" preview :title="form.title" :summary="form.summary" :paragraphs="articleParagraphs"
+        :article-document="article?.document" :asset-ids="previewAssetIds" />
+    </dialog>
+
     <article v-if="preview" class="admin-panel">
       <h2 class="text-xl font-semibold">Xem trước bản nháp riêng tư</h2>
       <h3 class="font-semibold">{{ preview.title }}</h3>
@@ -224,7 +418,9 @@ onMounted(() => { if (!creating) void load() })
             <summary>{{ revision.snapshot.title }} · {{ revision.action }} · #{{ revision.id }}</summary>
             <p class="text-sm">{{ revision.createdAt }} · ID người thực hiện {{ revision.actorId }}</p>
             <p>{{ revision.snapshot.summary }}</p>
-            <p class="whitespace-pre-wrap">{{ revision.snapshot.body }}</p>
+            <ArticleDocumentBody v-if="revision.snapshot.article_document" preview
+              :document="revision.snapshot.article_document" :paragraphs="articlePreviewParagraphs(revision.snapshot.body)" />
+            <p v-else class="whitespace-pre-wrap">{{ revision.snapshot.body }}</p>
             <p v-if="revision.snapshot.evidence_source">Nguồn minh chứng: {{ revision.snapshot.evidence_source }}</p>
             <p v-if="revision.snapshot.source_url">{{ revision.snapshot.source_url }}</p>
             <button type="button" class="admin-button mt-3" :disabled="working || dirty"
@@ -237,3 +433,16 @@ onMounted(() => { if (!creating) void load() })
     </section>
   </section>
 </template>
+
+<style scoped>
+.article-preview-dialog {
+  width: min(1080px, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  color: var(--pe-ink);
+}
+.article-preview-dialog::backdrop { background: rgb(7 21 33 / 65%); }
+</style>

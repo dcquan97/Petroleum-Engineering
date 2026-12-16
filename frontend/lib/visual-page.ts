@@ -1,5 +1,5 @@
 import type { ContentFields } from '../shared/admin.ts'
-import { safeHttpsUrl } from './safe-url.ts'
+import { hasAsciiControl, safeHttpsUrl } from './safe-url.ts'
 import { isPublicPage, publicPaths } from './site-routes.ts'
 import type { PublicPage } from './site-routes.ts'
 
@@ -26,7 +26,7 @@ function exact(value: unknown, keys: string[]): value is Record<string, unknown>
 }
 
 function text(value: unknown, limit: number, optional = false): value is string {
-  return typeof value === 'string' && value.length <= limit && !/[\u0000-\u001f\u007f]/.test(value)
+  return typeof value === 'string' && value.length <= limit && !hasAsciiControl(value)
     && (optional || value.trim().length > 0)
 }
 
