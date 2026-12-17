@@ -35,25 +35,13 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   programme: {
     title: 'Programme',
-    description: 'Explore core concepts in petroleum engineering and their connections to industrial systems. The topics below describe the discipline in general.',
+    description: 'Learn about the DUT programme behind this Petroleum Engineering site.',
     collection: 'programme',
     empty: 'No reviewed programme information has been published.',
-    topics: [
-      { title: 'Process design', description: 'Apply mass and energy balances to understand process flows.' },
-      { title: 'Fluids and transport', description: 'Study fluid behaviour, pressure losses and flow through pipes and equipment.' },
-      { title: 'Refining and gas processing', description: 'Explore principles of separation, treatment and conversion.' },
-      { title: 'Simulation and analysis', description: 'Use models to explore how operating conditions affect system performance.' },
-      { title: 'Materials and safety', description: 'Consider corrosion, containment and methods for assessing industrial hazards.' },
-      { title: 'Energy systems', description: 'Explore how energy efficiency and lower-carbon technologies influence engineering choices.' },
-    ],
   },
   study: {
-    title: 'Study with us',
-    description: 'Explore the scientific and mathematical foundations relevant to petroleum engineering.',
-    topics: [
-      { title: 'Preparing to study', description: 'Mathematics, physics and chemistry provide a starting point for learning about engineering systems.' },
-      { title: 'Admissions information', description: 'Approved entry requirements, dates and application instructions are currently unavailable.' },
-    ],
+    title: 'Study & careers',
+    description: 'Find official admissions guidance and explore where an oil and gas process engineering education can lead.',
   },
   research: {
     title: 'Research & innovation',

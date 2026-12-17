@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { programmeAssurance, researchProfile } from '../app/utils/research-profile.ts'
+import { careerExamples, learningExamples, programmeProfile } from '../app/utils/education-profile.ts'
 import { contactOffice, homeCopy, sections } from '../app/utils/public-copy.ts'
 import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
 import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
@@ -95,4 +96,27 @@ test('the public quality assurance entry provides historical dates and a report 
   assert.equal(new URL(programmeAssurance.source).hash, '#page=11')
   const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
   assert.match(section, /does not establish current accreditation or renewal/)
+})
+
+test('Programme distinguishes the DUT programme name and code from the site brand', () => {
+  assert.equal(programmeProfile.name, 'Oil and Gas Process Engineering Technology')
+  assert.equal(programmeProfile.code, '7510701')
+  assert.equal(programmeProfile.curriculumDecision, '2067/QĐ-ĐHBK')
+  assert.equal(learningExamples.length, 3)
+  assert.equal(new URL(programmeProfile.brochure).hostname, 'tuyensinh.dut.udn.vn')
+  assert.equal(new URL(programmeProfile.curriculum).hostname, 'dut.udn.vn')
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /2021 engineering curriculum/)
+  assert.match(section, /Confirm which curriculum applies to your intake/)
+  assert.match(section, /:to="publicPaths.study"/)
+})
+
+test('Study links to official admissions and job resources without a placement claim', () => {
+  assert.equal(new URL(programmeProfile.admissions).hostname, 'tuyensinh.dut.udn.vn')
+  assert.equal(new URL(programmeProfile.careersGuide).hostname, 'dut.udn.vn')
+  assert.equal(careerExamples.length, 3)
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /university’s notice for your intake/)
+  assert.match(section, /examples, not placement guarantees/)
+  assert.match(section, /:to="publicPaths.programme"/)
 })

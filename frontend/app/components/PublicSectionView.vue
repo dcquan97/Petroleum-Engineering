@@ -3,6 +3,7 @@ import type { ListResult } from '#shared/public-content'
 import type { PageText } from '#shared/visual-page'
 import type { WebsiteDraft } from '#shared/website'
 import { postPath, publicPaths } from '~~/lib/site-routes'
+import { careerExamples, learningExamples, programmeProfile } from '~/utils/education-profile'
 import { academicNames } from '~/utils/academic-copy'
 import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
 import { programmeAssurance, researchProfile } from '~/utils/research-profile'
@@ -42,17 +43,38 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
           {{ programmeAssurance.sourceLabel }}
         </PublicLink>
       </section>
-      <div v-if="props.section === 'programme'" class="space-y-3">
-        <table class="site-table">
-          <thead><tr><th scope="col">Stage</th><th scope="col">Focus</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Foundations</th><td>Mathematics, chemistry, thermodynamics and fluid mechanics</td></tr>
-            <tr><th scope="row">Applied engineering</th><td>Process design, refining and gas, simulation and HSE</td></tr>
-            <tr><th scope="row">Project work</th><td>Internship and capstone concepts</td></tr>
-          </tbody>
-        </table>
-        <p class="site-note">Illustrative outline. Refer to published programme information for an approved curriculum.</p>
-      </div>
+      <template v-if="props.section === 'programme'">
+        <section class="site-card space-y-3" aria-labelledby="official-programme">
+          <p class="text-sm font-semibold">DUT programme · {{ programmeProfile.code }}</p>
+          <h2 id="official-programme">{{ programmeProfile.name }}</h2>
+          <p lang="vi">{{ programmeProfile.vietnameseName }}</p>
+          <p>Petroleum Engineering is the name of this site. Use the programme name and code above when consulting university documents.</p>
+          <div class="flex flex-wrap gap-x-5">
+            <PublicLink :preview="preview" external :to="programmeProfile.brochure" class="site-text-link inline-flex min-h-11 items-center">
+              Read the DUT programme brochure (PDF, Vietnamese)
+            </PublicLink>
+            <PublicLink :preview="preview" external :to="programmeProfile.outcomes" class="site-text-link inline-flex min-h-11 items-center">
+              Read the DUT learning outcomes reference (2020 PDF, Vietnamese)
+            </PublicLink>
+            <PublicLink :preview="preview" :to="publicPaths.study" class="site-text-link inline-flex min-h-11 items-center">
+              Explore admissions and careers
+            </PublicLink>
+          </div>
+        </section>
+        <section class="space-y-3" aria-labelledby="programme-learning">
+          <h2 id="programme-learning">What you can learn</h2>
+          <ul class="site-grid">
+            <li v-for="example in learningExamples" :key="example.title" class="site-card space-y-2">
+              <h3>{{ example.title }}</h3>
+              <p>{{ example.description }}</p>
+            </li>
+          </ul>
+          <p>The examples draw on DUT’s programme brochure and its 2021 engineering curriculum (Decision {{ programmeProfile.curriculumDecision }}). Confirm which curriculum applies to your intake with DUT.</p>
+          <PublicLink :preview="preview" external :to="programmeProfile.curriculum" class="site-text-link inline-flex min-h-11 items-center">
+            Read the 2021 engineering curriculum (PDF, Vietnamese)
+          </PublicLink>
+        </section>
+      </template>
       <section v-if="props.section === 'contact'" class="site-card space-y-4" aria-label="Faculty contact details">
         <h2>{{ contactOffice.title }}</h2>
         <PublicLink :preview="preview" external :to="`mailto:${contactOffice.email}`" class="site-text-link inline-flex min-h-11 items-center">
@@ -77,8 +99,34 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
         <p v-for="(paragraph, index) in page.paragraphs" :key="index">{{ paragraph }}</p>
       </article>
       <template v-if="props.section === 'study'">
-        <CompetencyCards />
-        <CareerPathways />
+        <section class="site-card space-y-3" aria-labelledby="study-admissions">
+          <h2 id="study-admissions">How to apply</h2>
+          <p>Search the DUT admissions catalogue for <span lang="vi">{{ programmeProfile.vietnameseName }}</span> ({{ programmeProfile.code }}). Use the university’s notice for your intake to confirm entry requirements, deadlines and application instructions.</p>
+          <div class="flex flex-wrap gap-x-5">
+            <PublicLink :preview="preview" external :to="programmeProfile.admissions" class="site-text-link inline-flex min-h-11 items-center">
+              Open the official DUT admissions catalogue
+            </PublicLink>
+            <PublicLink :preview="preview" :to="publicPaths.programme" class="site-text-link inline-flex min-h-11 items-center">
+              View the programme and curriculum documents
+            </PublicLink>
+            <PublicLink :preview="preview" :to="publicPaths.contact" class="site-text-link inline-flex min-h-11 items-center">
+              Contact the Faculty Office
+            </PublicLink>
+          </div>
+        </section>
+        <section class="space-y-3" aria-labelledby="study-careers">
+          <h2 id="study-careers">Career settings to explore</h2>
+          <p>The DUT programme brochure identifies sectors graduates can explore. These are examples, not placement guarantees.</p>
+          <ul class="site-grid">
+            <li v-for="example in careerExamples" :key="example.title" class="site-card space-y-2">
+              <h3>{{ example.title }}</h3>
+              <p>{{ example.description }}</p>
+            </li>
+          </ul>
+          <PublicLink :preview="preview" external :to="programmeProfile.careersGuide" class="site-text-link inline-flex min-h-11 items-center">
+            Read the DUT guide to its careers portal
+          </PublicLink>
+        </section>
       </template>
       <section v-if="props.section === 'global'">
         <h2>Ways to work with us</h2>
@@ -88,7 +136,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
           <li class="site-card"><h3>Join an advisory discussion</h3><p>Discuss skills and curriculum priorities.</p></li>
         </ul>
       </section>
-      <ul v-if="section.topics && props.section !== 'programme'" class="site-grid">
+      <ul v-if="section.topics" class="site-grid">
         <li v-for="topic in section.topics" :key="topic.title" class="site-card">
           <h2>{{ topic.title }}</h2>
           <p>{{ topic.description }}</p>
@@ -150,7 +198,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
             </PublicLink>
           </li>
         </ul>
-        <p v-if="listing?.state !== 'ready' && (props.section !== 'research' || listing?.state === 'unavailable')" class="site-note">
+        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme') || listing?.state === 'unavailable')" class="site-note">
           {{ listing?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>
