@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { programmeAssurance, researchProfile } from '../app/utils/research-profile.ts'
 import { contactOffice, homeCopy, sections } from '../app/utils/public-copy.ts'
 import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
 import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
@@ -74,4 +75,24 @@ test('contact provides a verified institutional email, physical address and no u
   assert.match(section, /mailto:/)
   assert.match(section, /<address /)
   assert.doesNotMatch(section, /<form\b/)
+})
+
+
+test('research links identify a publication and a group without ranking claims', () => {
+  assert.deepEqual(researchProfile.map(entry => entry.kind), ['Journal article', 'Research group'])
+  assert.equal(researchProfile[0].source, 'https://doi.org/10.1016/j.fluid.2019.112343')
+  assert.match(researchProfile[0].detail, /2020/)
+  assert.match(researchProfile[1].source, /^https:\/\/www\.udn\.vn\//)
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /<ResearchEvidence\s+v-if="props.section === 'research' && listing\?\.state === 'ready' && listing.records.length"/)
+  assert.doesNotMatch(section, /QS World University Rankings|Programme accreditation.*To be verified/)
+})
+
+test('the public quality assurance entry provides historical dates and a report source', () => {
+  assert.equal(programmeAssurance.programmeCode, '7510701')
+  assert.equal(programmeAssurance.startDate, '2018-05-05')
+  assert.equal(programmeAssurance.endDate, '2023-05-04')
+  assert.equal(new URL(programmeAssurance.source).hash, '#page=11')
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /does not establish current accreditation or renewal/)
 })

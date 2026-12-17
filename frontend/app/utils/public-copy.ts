@@ -57,7 +57,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   research: {
     title: 'Research & innovation',
-    description: 'Browse reviewed research themes and publications when they are available.',
+    description: 'Explore selected research in petroleum engineering, catalysis and process design.',
     collection: 'research',
     empty: 'No reviewed research items have been published.',
   },

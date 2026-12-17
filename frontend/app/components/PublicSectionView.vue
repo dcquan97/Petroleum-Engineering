@@ -5,6 +5,7 @@ import type { WebsiteDraft } from '#shared/website'
 import { postPath, publicPaths } from '~~/lib/site-routes'
 import { academicNames } from '~/utils/academic-copy'
 import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
+import { programmeAssurance, researchProfile } from '~/utils/research-profile'
 
 const props = defineProps<{
   section: keyof typeof sections
@@ -28,16 +29,19 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
     </section>
 
     <div class="site-container space-y-6 pb-10" :class="{ 'narrow-container': props.section === 'contact' }">
-      <div v-if="props.section === 'about'" class="space-y-3">
-        <h2>Quality &amp; recognition</h2>
-        <table class="site-table">
-          <thead><tr><th scope="col">Item</th><th scope="col">Status</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">QS World University Rankings by Subject</th><td>To be verified</td></tr>
-            <tr><th scope="row">Programme accreditation</th><td>To be verified</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <section v-if="props.section === 'about'" class="site-card space-y-3" aria-label="Programme quality assurance">
+        <h2>Programme quality assurance</h2>
+        <p>
+          DUT’s 2025 annual report lists a previous {{ programmeAssurance.previousFramework }} quality assurance period for
+          Petroleum Engineering (programme code {{ programmeAssurance.programmeCode }}), from
+          <time :datetime="programmeAssurance.startDate">{{ programmeAssurance.startLabel }}</time> to
+          <time :datetime="programmeAssurance.endDate">{{ programmeAssurance.endLabel }}</time>.
+          This historical record does not establish current accreditation or renewal.
+        </p>
+        <PublicLink :preview="preview" external :to="programmeAssurance.source" class="site-text-link inline-flex min-h-11 items-center">
+          {{ programmeAssurance.sourceLabel }}
+        </PublicLink>
+      </section>
       <div v-if="props.section === 'programme'" class="space-y-3">
         <table class="site-table">
           <thead><tr><th scope="col">Stage</th><th scope="col">Focus</th></tr></thead>
@@ -91,8 +95,28 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
         </li>
       </ul>
 
+      <section v-if="props.section === 'research'" class="space-y-4" aria-label="Selected research">
+        <h2>Selected research</h2>
+        <ul class="grid gap-4 md:grid-cols-2">
+          <li v-for="entry in researchProfile" :key="entry.source" class="site-card min-w-0 space-y-3">
+            <p class="text-sm font-semibold">{{ entry.kind }} · {{ entry.detail }}</p>
+            <h3>{{ entry.title }}</h3>
+            <p>{{ entry.description }}</p>
+            <div class="flex flex-wrap gap-x-4">
+              <PublicLink :preview="preview" external :to="entry.source" class="site-text-link inline-flex min-h-11 items-center">
+                {{ entry.sourceLabel }}
+              </PublicLink>
+              <PublicLink
+                v-if="'supportingSource' in entry" :preview="preview" external :to="entry.supportingSource"
+                class="site-text-link inline-flex min-h-11 items-center">{{ entry.supportingSourceLabel }}</PublicLink>
+            </div>
+          </li>
+        </ul>
+      </section>
       <template v-if="section.collection">
-        <ResearchEvidence :preview="preview" v-if="props.section === 'research'" :records="listing?.records ?? []" />
+        <ResearchEvidence
+          v-if="props.section === 'research' && listing?.state === 'ready' && listing.records.length"
+          :preview="preview" :records="listing.records" />
         <ul v-if="props.section === 'impact' && listing?.state === 'ready'" class="site-ledger">
           <li v-for="record in listing.records" :key="record.slug">
             <strong>{{ record.title }}</strong><span>{{ record.academic?.detail }} · {{ record.summary }}</span>
@@ -126,7 +150,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
             </PublicLink>
           </li>
         </ul>
-        <p v-if="listing?.state !== 'ready'" class="site-note">
+        <p v-if="listing?.state !== 'ready' && (props.section !== 'research' || listing?.state === 'unavailable')" class="site-note">
           {{ listing?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>
