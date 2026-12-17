@@ -51,7 +51,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   people: {
     title: 'People',
-    description: 'Find published profiles in the petroleum engineering directory.',
+    description: 'Meet selected researchers whose work connects catalysis, process engineering and energy at DUT.',
     collection: 'people',
     empty: 'No reviewed profiles have been published.',
   },

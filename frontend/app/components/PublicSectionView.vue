@@ -8,7 +8,8 @@ import { academicNames } from '~/utils/academic-copy'
 import { alumniMilestones } from '~/utils/alumni-profile'
 import { industryMilestones } from '~/utils/industry-profile'
 import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
-import { programmeAssurance, researchProfile } from '~/utils/research-profile'
+import { achpeResearchers } from '~/utils/people-profile'
+import { achpeUniversityProfile, programmeAssurance, researchProfile } from '~/utils/research-profile'
 
 const props = defineProps<{
   section: keyof typeof sections
@@ -187,6 +188,35 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
         </section>
       </template>
 
+      <template v-if="props.section === 'people'">
+        <section class="space-y-4" aria-labelledby="people-achpe">
+          <h2 id="people-achpe">Selected ACHPE research profiles</h2>
+          <p>The University of Danang profiles these researchers in its Advanced Catalysis and Hydrogen Process Engineering (ACHPE) group feature. This selection is not a department directory.</p>
+          <ul class="grid gap-4 sm:grid-cols-2">
+            <li v-for="researcher in achpeResearchers" :key="researcher.orcid" class="site-card min-w-0 space-y-2">
+              <h3>{{ researcher.name }}</h3>
+              <p>{{ researcher.focus }}</p>
+              <PublicLink
+                :preview="preview" external :to="researcher.orcid" :aria-label="`View ORCID profile for ${researcher.name}`"
+                class="site-text-link inline-flex min-h-11 items-center"
+              >
+                View ORCID profile
+              </PublicLink>
+            </li>
+          </ul>
+          <PublicLink :preview="preview" external :to="achpeUniversityProfile" class="site-text-link inline-flex min-h-11 items-center">
+            Read the university’s ACHPE profile
+          </PublicLink>
+        </section>
+        <section class="site-card space-y-3" aria-labelledby="people-contact">
+          <h2 id="people-contact">Programme and research enquiries</h2>
+          <p>Contact the Faculty Office for programme enquiries or to get in touch with a research team.</p>
+          <PublicLink :preview="preview" :to="publicPaths.contact" class="site-text-link inline-flex min-h-11 items-center">
+            Contact the Faculty Office
+          </PublicLink>
+        </section>
+      </template>
+
       <section v-if="props.section === 'research'" class="space-y-4" aria-label="Selected research">
         <h2>Selected research</h2>
         <ul class="grid gap-4 md:grid-cols-2">
@@ -242,7 +272,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
             </PublicLink>
           </li>
         </ul>
-        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni' && props.section !== 'global') || listing?.state === 'unavailable')" class="site-note">
+        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni' && props.section !== 'global' && props.section !== 'people') || listing?.state === 'unavailable')" class="site-note">
           {{ listing?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>

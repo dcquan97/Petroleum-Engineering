@@ -1,3 +1,5 @@
+export const achpeUniversityProfile = 'https://www.udn.vn/english/Sustainable-Development-Goals/achpe-bridging-advanced-catalysis-and-process-engineering-for-hydrogen-technologies'
+
 export const researchProfile = [
   {
     kind: 'Journal article',
@@ -14,7 +16,7 @@ export const researchProfile = [
     title: 'Advanced Catalysis and Hydrogen Process Engineering',
     detail: 'ACHPE at DUT',
     description: 'The interdisciplinary team brings together catalyst research, reactor engineering and process modelling for hydrogen technologies. It uses the Petroleum Processing Technology Laboratory and other shared university facilities.',
-    source: 'https://www.udn.vn/english/Sustainable-Development-Goals/achpe-bridging-advanced-catalysis-and-process-engineering-for-hydrogen-technologies',
+    source: achpeUniversityProfile,
     sourceLabel: 'Read the university profile',
   },
 ] as const

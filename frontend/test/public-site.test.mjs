@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import { programmeAssurance, researchProfile } from '../app/utils/research-profile.ts'
+import { achpeUniversityProfile, programmeAssurance, researchProfile } from '../app/utils/research-profile.ts'
 import { careerExamples, learningExamples, programmeProfile } from '../app/utils/education-profile.ts'
 import { alumniMilestones } from '../app/utils/alumni-profile.ts'
 import { industryMilestones } from '../app/utils/industry-profile.ts'
+import { achpeResearchers } from '../app/utils/people-profile.ts'
 import { contactOffice, homeCopy, sections } from '../app/utils/public-copy.ts'
 import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
 import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
@@ -153,4 +154,20 @@ test('Global & industry distinguishes talks, awards and a dated institutional ag
   assert.equal(sections.global.collection, 'global')
   const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
   assert.match(section, /not current listings for scholarships, placements or exchanges/)
+})
+
+test('People uses selected ACHPE research profiles with official ORCID identifiers', () => {
+  assert.deepEqual(achpeResearchers.map(person => [person.name, new URL(person.orcid).pathname.slice(1)]), [
+    ['Phan Thanh Son', '0000-0001-6505-4577'],
+    ['Dinh Lam Nguyen', '0000-0001-8374-3712'],
+    ['Dinh Minh Tuan Nguyen', '0000-0002-2579-5722'],
+    ['Thi Thanh Xuan Nguyen', '0000-0002-0604-4720'],
+  ])
+  assert.ok(achpeResearchers.every(person => new URL(person.orcid).origin === 'https://orcid.org'))
+  assert.equal(new URL(achpeUniversityProfile).origin, 'https://www.udn.vn')
+  assert.equal(researchProfile[1].source, achpeUniversityProfile)
+  assert.equal(sections.people.collection, 'people')
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /This selection is not a department directory/)
+  assert.match(section, /View ORCID profile for \$\{researcher.name\}/)
 })
