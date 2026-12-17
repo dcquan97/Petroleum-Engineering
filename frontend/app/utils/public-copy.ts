@@ -63,7 +63,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   alumni: {
     title: 'Students & alumni',
-    description: 'Find published alumni stories and notices.',
+    description: 'Explore student activities and alumni milestones from DUT’s Oil and Gas Process Engineering Technology programme.',
     collection: 'alumni',
     empty: 'No reviewed alumni items have been published.',
   },

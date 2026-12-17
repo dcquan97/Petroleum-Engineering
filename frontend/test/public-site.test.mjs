@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { programmeAssurance, researchProfile } from '../app/utils/research-profile.ts'
 import { careerExamples, learningExamples, programmeProfile } from '../app/utils/education-profile.ts'
+import { alumniMilestones } from '../app/utils/alumni-profile.ts'
 import { contactOffice, homeCopy, sections } from '../app/utils/public-copy.ts'
 import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
 import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
@@ -119,4 +120,18 @@ test('Study links to official admissions and job resources without a placement c
   assert.match(section, /university’s notice for your intake/)
   assert.match(section, /examples, not placement guarantees/)
   assert.match(section, /:to="publicPaths.programme"/)
+})
+
+test('Students & alumni milestones have dated claims and direct DUT sources', () => {
+  assert.deepEqual(alumniMilestones.map(item => item.date), ['2025-05-10', '2024-06-15', '2023-07-24'])
+  assert.deepEqual(alumniMilestones.map(item => new URL(item.source).pathname), [
+    '/KhoaHoa/Tintuc/id/10237', '/TrangCongDoan/Tintuc/id/9421', '/TrangSinhVien/Tintuc/id/8411',
+  ])
+  assert.ok(alumniMilestones.every(item => new URL(item.source).origin === 'https://dut.udn.vn'))
+  assert.match(alumniMilestones[0].description, /earned the right to represent Vietnam/)
+  assert.match(alumniMilestones[2].description, /DUT’s 2023 report identified/)
+  assert.equal(sections.alumni.collection, 'alumni')
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /<time :datetime="milestone.date"/)
+  assert.match(section, /Ask the Faculty Office about current student activities/)
 })

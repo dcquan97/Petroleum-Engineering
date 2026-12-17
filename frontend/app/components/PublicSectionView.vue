@@ -5,6 +5,7 @@ import type { WebsiteDraft } from '#shared/website'
 import { postPath, publicPaths } from '~~/lib/site-routes'
 import { careerExamples, learningExamples, programmeProfile } from '~/utils/education-profile'
 import { academicNames } from '~/utils/academic-copy'
+import { alumniMilestones } from '~/utils/alumni-profile'
 import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
 import { programmeAssurance, researchProfile } from '~/utils/research-profile'
 
@@ -143,6 +144,31 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
         </li>
       </ul>
 
+      <template v-if="props.section === 'alumni'">
+        <section class="space-y-4" aria-labelledby="alumni-milestones">
+          <h2 id="alumni-milestones">Student and alumni milestones</h2>
+          <ul class="site-grid">
+            <li v-for="milestone in alumniMilestones" :key="milestone.source" class="site-card min-w-0 space-y-3">
+              <p class="text-sm font-semibold">
+                {{ milestone.category }} · <time :datetime="milestone.date">{{ milestone.dateLabel }}</time>
+              </p>
+              <h3>{{ milestone.title }}</h3>
+              <p>{{ milestone.description }}</p>
+              <PublicLink :preview="preview" external :to="milestone.source" class="site-text-link inline-flex min-h-11 items-center">
+                {{ milestone.sourceLabel }}
+              </PublicLink>
+            </li>
+          </ul>
+        </section>
+        <section class="site-card space-y-3" aria-labelledby="alumni-connect">
+          <h2 id="alumni-connect">Get involved</h2>
+          <p>Ask the Faculty Office about current student activities or how to reconnect with the programme as a graduate.</p>
+          <PublicLink :preview="preview" :to="publicPaths.contact" class="site-text-link inline-flex min-h-11 items-center">
+            Contact the Faculty Office
+          </PublicLink>
+        </section>
+      </template>
+
       <section v-if="props.section === 'research'" class="space-y-4" aria-label="Selected research">
         <h2>Selected research</h2>
         <ul class="grid gap-4 md:grid-cols-2">
@@ -198,7 +224,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
             </PublicLink>
           </li>
         </ul>
-        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme') || listing?.state === 'unavailable')" class="site-note">
+        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni') || listing?.state === 'unavailable')" class="site-note">
           {{ listing?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>
