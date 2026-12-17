@@ -93,9 +93,20 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   contact: {
     title: 'Contact',
-    description: 'Online inquiries and approved contact details are currently unavailable.',
+    description: 'Contact the Faculty Office with questions about the Petroleum Engineering programme.',
   },
 }
+
+// Verified against the current DUT institutional directory.
+export const contactOffice = {
+  title: 'Faculty Office',
+  email: 'k.hmts@dut.udn.vn',
+  institution: 'University of Science and Technology, The University of Danang',
+  streetAddress: '54 Nguyễn Lương Bằng, Liên Chiểu Ward',
+  cityAddress: 'Da Nang, Vietnam',
+  directory: 'https://dut.udn.vn/Tintuc/Gioithieu/id/146',
+  formNotice: 'This page does not have a contact form. Please email the Faculty Office.',
+} as const
 
 export const publicUi = {
   nav: 'Main navigation',

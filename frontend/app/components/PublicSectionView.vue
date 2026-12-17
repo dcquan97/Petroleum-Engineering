@@ -4,7 +4,7 @@ import type { PageText } from '#shared/visual-page'
 import type { WebsiteDraft } from '#shared/website'
 import { postPath, publicPaths } from '~~/lib/site-routes'
 import { academicNames } from '~/utils/academic-copy'
-import { publicUi, sectionIntro, sections } from '~/utils/public-copy'
+import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
 
 const props = defineProps<{
   section: keyof typeof sections
@@ -49,6 +49,21 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
         </table>
         <p class="site-note">Illustrative outline. Refer to published programme information for an approved curriculum.</p>
       </div>
+      <section v-if="props.section === 'contact'" class="site-card space-y-4" aria-label="Faculty contact details">
+        <h2>{{ contactOffice.title }}</h2>
+        <PublicLink :preview="preview" external :to="`mailto:${contactOffice.email}`" class="site-text-link inline-flex min-h-11 items-center">
+          {{ contactOffice.email }}
+        </PublicLink>
+        <address class="not-italic">
+          <p>{{ contactOffice.institution }}</p>
+          <p>{{ contactOffice.streetAddress }}</p>
+          <p>{{ contactOffice.cityAddress }}</p>
+        </address>
+        <p class="site-note">{{ contactOffice.formNotice }}</p>
+        <PublicLink :preview="preview" external :to="contactOffice.directory" class="site-text-link inline-flex min-h-11 items-center">
+          View the DUT directory
+        </PublicLink>
+      </section>
       <p v-if="page?.visualLayout && contact?.contact_text">{{ contact.contact_text }}</p>
       <PublicLink v-if="contact?.contact_url" :preview="preview" external :to="contact.contact_url" class="site-text-link inline-flex min-h-11 items-center">
         {{ publicUi.contactLink }}

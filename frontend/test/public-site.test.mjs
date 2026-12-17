@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import { homeCopy, sections } from '../app/utils/public-copy.ts'
+import { contactOffice, homeCopy, sections } from '../app/utils/public-copy.ts'
 import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
 import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
 
@@ -62,5 +62,16 @@ test('Vue public surfaces render text via interpolation and provide an unavailab
   const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
   assert.match(section, /listing\?\.state === 'unavailable' \? publicUi\.unavailable : section\.empty/)
   assert.equal(sections.contact.collection, undefined)
-  assert.match(sections.contact.description, /unavailable/)
+  assert.match(sections.contact.description, /Faculty Office/)
+})
+
+test('contact provides a verified institutional email, physical address and no unserved form', () => {
+  assert.equal(contactOffice.email, 'k.hmts@dut.udn.vn')
+  assert.equal(contactOffice.directory, 'https://dut.udn.vn/Tintuc/Gioithieu/id/146')
+  assert.match(contactOffice.streetAddress, /^54 Nguyễn Lương Bằng/)
+  assert.match(contactOffice.formNotice, /does not have a contact form/)
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /mailto:/)
+  assert.match(section, /<address /)
+  assert.doesNotMatch(section, /<form\b/)
 })
