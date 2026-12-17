@@ -171,3 +171,12 @@ test('People uses selected ACHPE research profiles with official ORCID identifie
   assert.match(section, /This selection is not a department directory/)
   assert.match(section, /View ORCID profile for \$\{researcher.name\}/)
 })
+
+test('Data & impact separates dated evidence from programme-wide indicators', () => {
+  assert.equal(sections.impact.collection, 'impact')
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /not a total across cohorts or years/)
+  assert.match(section, /:to="honeywellScholarshipSource"/)
+  assert.match(section, /does not establish renewal or current accreditation/)
+  assert.match(section, /aria-label="Reviewed impact indicators"/)
+})

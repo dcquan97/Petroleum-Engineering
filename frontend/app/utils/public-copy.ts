@@ -75,7 +75,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   impact: {
     title: 'Data & impact',
-    description: 'Find reviewed information about the outcomes and impact of petroleum engineering activity.',
+    description: 'Read documented examples of quality assurance and student support for the DUT programme.',
     collection: 'impact',
     empty: 'No reviewed impact information has been published.',
   },

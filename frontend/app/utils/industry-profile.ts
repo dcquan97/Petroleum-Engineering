@@ -1,3 +1,5 @@
+export const honeywellScholarshipSource = 'https://dut.udn.vn/KhoaHoa/Tintuc/id/10032'
+
 export const industryMilestones = [
   {
     category: 'Exploratory meeting',
@@ -14,7 +16,7 @@ export const industryMilestones = [
     dateLabel: '25 February 2025',
     title: 'Honeywell UOP awards three scholarships',
     description: 'Honeywell UOP visited DUT and awarded scholarships to three Oil and Gas Process Engineering Technology students. Its representatives interviewed all three with the aim of selecting one for a proposed internship in the United States.',
-    source: 'https://dut.udn.vn/KhoaHoa/Tintuc/id/10032',
+    source: honeywellScholarshipSource,
     sourceLabel: 'Read the DUT report on the Honeywell UOP visit',
   },
   {

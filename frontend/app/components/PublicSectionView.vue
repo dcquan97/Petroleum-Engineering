@@ -6,7 +6,7 @@ import { postPath, publicPaths } from '~~/lib/site-routes'
 import { careerExamples, learningExamples, programmeProfile } from '~/utils/education-profile'
 import { academicNames } from '~/utils/academic-copy'
 import { alumniMilestones } from '~/utils/alumni-profile'
-import { industryMilestones } from '~/utils/industry-profile'
+import { industryMilestones, honeywellScholarshipSource } from '~/utils/industry-profile'
 import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
 import { achpeResearchers } from '~/utils/people-profile'
 import { achpeUniversityProfile, programmeAssurance, researchProfile } from '~/utils/research-profile'
@@ -235,11 +235,38 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
           </li>
         </ul>
       </section>
+      <template v-if="props.section === 'impact'">
+        <section class="space-y-4" aria-labelledby="impact-evidence">
+          <h2 id="impact-evidence">Evidence and reporting</h2>
+          <p>These sources document specific activities. They are not a programme-wide ranking, employment rate or assessment of current accreditation.</p>
+          <ul class="grid gap-4 md:grid-cols-2">
+            <li class="site-card min-w-0 space-y-3">
+              <p class="text-sm font-semibold">Quality assurance · 2018–2023</p>
+              <h3>Historical AUN-QA record</h3>
+              <p>DUT’s annual report lists a completed assessment period for programme {{ programmeAssurance.programmeCode }}. It does not establish renewal or current accreditation.</p>
+              <PublicLink :preview="preview" external :to="programmeAssurance.source" class="site-text-link inline-flex min-h-11 items-center">
+                Read the DUT Annual Report (PDF, Vietnamese)
+              </PublicLink>
+            </li>
+            <li class="site-card min-w-0 space-y-3">
+              <p class="text-sm font-semibold">Student support · <time datetime="2025-02-25">25 February 2025</time></p>
+              <h3>Three scholarships awarded at one event</h3>
+              <p>DUT reported three Honeywell UOP scholarship recipients from the programme. This is a count for that event, not a total across cohorts or years.</p>
+              <PublicLink :preview="preview" external :to="honeywellScholarshipSource" class="site-text-link inline-flex min-h-11 items-center">
+                Read the DUT scholarship report
+              </PublicLink>
+            </li>
+          </ul>
+          <PublicLink :preview="preview" :to="publicPaths.contact" class="site-text-link inline-flex min-h-11 items-center">
+            Ask the Faculty Office about further evidence
+          </PublicLink>
+        </section>
+      </template>
       <template v-if="section.collection">
         <ResearchEvidence
           v-if="props.section === 'research' && listing?.state === 'ready' && listing.records.length"
           :preview="preview" :records="listing.records" />
-        <ul v-if="props.section === 'impact' && listing?.state === 'ready'" class="site-ledger">
+        <ul v-if="props.section === 'impact' && listing?.state === 'ready'" class="site-ledger" aria-label="Reviewed impact indicators">
           <li v-for="record in listing.records" :key="record.slug">
             <strong>{{ record.title }}</strong><span>{{ record.academic?.detail }} · {{ record.summary }}</span>
             <span v-if="record.academic">
@@ -272,7 +299,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
             </PublicLink>
           </li>
         </ul>
-        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni' && props.section !== 'global' && props.section !== 'people') || listing?.state === 'unavailable')" class="site-note">
+        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni' && props.section !== 'global' && props.section !== 'people' && props.section !== 'impact') || listing?.state === 'unavailable')" class="site-note">
           {{ listing?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>
