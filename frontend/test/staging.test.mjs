@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { applyCmsBuildPolicy, resolveCmsBuild } from '../shared/staging.ts'
+import { applyCmsBuildPolicy, applyCmsNewsPolicy, resolveCmsBuild } from '../shared/staging.ts'
 import { upstreamOptions } from '../server/utils/api-upstream.ts'
 import { publishedSource } from '../server/utils/published-gateway.ts'
 import { siteSeo } from '../shared/site-seo.ts'
@@ -91,4 +91,31 @@ test('armed staging uses HTTPS only, independent feature flags and mandatory noi
   assert.equal(publishedSource(disabled).enabled, false)
   const local = { ...runtime, stagingEnabled: false }
   assert.equal(applyCmsBuildPolicy({ mode: 'standard' }, local), local)
+})
+
+test('only News is enabled on armed staging when the general CMS flag is off', () => {
+  const config = { ...runtime, publicContentEnabled: false }
+  const build = resolveCmsBuild(buildEnv)
+  assert.equal(publishedSource(applyCmsBuildPolicy(build, config)).enabled, false)
+  const news = applyCmsNewsPolicy(build, config)
+  assert.equal(publishedSource(news).enabled, true)
+  assert.equal(news.adminEnabled, true)
+  assert.equal(news.public.indexingBlocked, true)
+  assert.equal(config.publicContentEnabled, false)
+  assert.equal(applyCmsNewsPolicy(build, { ...config, adminEnabled: false }).adminEnabled, false)
+
+  for (const changes of [
+    { BRANCH: 'main' }, { BRANCH: 'staging/netlify-cms-v1-other' }, { CONTEXT: 'deploy-preview' },
+    { CMS_FRONTEND_PREVIEW: 'true' }, { CMS_STAGING_OPT_IN: undefined },
+    { CMS_STAGING_SITE_ORIGIN: 'http://cms.example.test' }, { CMS_STAGING_API_ORIGIN: siteOrigin },
+  ]) assert.equal(publishedSource(applyCmsNewsPolicy(resolveCmsBuild({ ...buildEnv, ...changes }), config)).enabled, false)
+
+  for (const changes of [
+    { stagingEnabled: false }, { frontendPreview: true }, { adminPreviewBlocked: true },
+    { adminOrigin: apiOrigin }, { apiUpstream: siteOrigin }, { apiAllowInsecureHttp: true },
+    { public: { ...config.public, siteOrigin: '' } }, { public: { ...config.public, allowIndexing: true } },
+  ]) assert.equal(publishedSource(applyCmsNewsPolicy(build, { ...config, ...changes })).enabled, false)
+
+  const standard = { ...config, stagingEnabled: false }
+  assert.equal(applyCmsNewsPolicy({ mode: 'standard' }, standard), standard)
 })

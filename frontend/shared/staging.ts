@@ -67,3 +67,12 @@ export function applyCmsBuildPolicy<T extends CmsRuntimeShape>(build: CmsBuild, 
     public: { ...config.public, siteOrigin: active ? config.public.siteOrigin : '', allowIndexing: false, indexingBlocked: true },
   }
 }
+
+// Use only for the two public News endpoints. Other CMS routes and the
+// standard/preview behavior remain governed by their original feature flags.
+export function applyCmsNewsPolicy<T extends CmsRuntimeShape>(build: CmsBuild, config: T) {
+  const resolved = applyCmsBuildPolicy(build, config)
+  return build.mode === 'staging' && resolved.frontendPreview === false
+    ? { ...resolved, publicContentEnabled: true }
+    : resolved
+}
