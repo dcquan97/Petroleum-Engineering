@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { programmeAssurance, researchProfile } from '../app/utils/research-profile.ts'
 import { careerExamples, learningExamples, programmeProfile } from '../app/utils/education-profile.ts'
 import { alumniMilestones } from '../app/utils/alumni-profile.ts'
+import { industryMilestones } from '../app/utils/industry-profile.ts'
 import { contactOffice, homeCopy, sections } from '../app/utils/public-copy.ts'
 import { canonicalUrl, siteSeo, sitemapXml } from '../shared/site-seo.ts'
 import { legacyDestination, postPath, publicPaths } from '../shared/site-routes.ts'
@@ -134,4 +135,22 @@ test('Students & alumni milestones have dated claims and direct DUT sources', ()
   const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
   assert.match(section, /<time :datetime="milestone.date"/)
   assert.match(section, /Ask the Faculty Office about current student activities/)
+})
+
+test('Global & industry distinguishes talks, awards and a dated institutional agreement', () => {
+  assert.deepEqual(industryMilestones.map(item => item.category), [
+    'Exploratory meeting', 'Scholarships awarded', 'Agreement signed',
+  ])
+  assert.deepEqual(industryMilestones.map(item => item.date), ['2026-09-18', '2025-02-25', '2022-07-21'])
+  assert.deepEqual(industryMilestones.map(item => new URL(item.source).pathname), [
+    '/KhoaHoa/Tintuc/id/12285', '/KhoaHoa/Tintuc/id/10032', '/Phong/QML/Tintuc/id/7471',
+  ])
+  assert.ok(industryMilestones.every(item => new URL(item.source).origin === 'https://dut.udn.vn'))
+  assert.match(industryMilestones[0].description, /explored recruitment links/)
+  assert.match(industryMilestones[0].description, /PTSC Offshore Services/)
+  assert.match(industryMilestones[1].description, /aim of selecting one/)
+  assert.match(industryMilestones[2].description, /universities signed a memorandum/)
+  assert.equal(sections.global.collection, 'global')
+  const section = readFileSync(new URL('../app/components/PublicSectionView.vue', import.meta.url), 'utf8')
+  assert.match(section, /not current listings for scholarships, placements or exchanges/)
 })

@@ -57,7 +57,7 @@ export const sections: Record<Exclude<PublicPage, 'home'>, SectionCopy> = {
   },
   global: {
     title: 'Global & industry',
-    description: 'Find published information about international collaboration and exchanges.',
+    description: 'Explore selected university and industry engagements related to petroleum and process engineering at DUT.',
     collection: 'global',
     empty: 'No reviewed collaboration information has been published.',
   },

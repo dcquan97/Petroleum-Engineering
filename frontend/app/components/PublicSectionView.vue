@@ -6,6 +6,7 @@ import { postPath, publicPaths } from '~~/lib/site-routes'
 import { careerExamples, learningExamples, programmeProfile } from '~/utils/education-profile'
 import { academicNames } from '~/utils/academic-copy'
 import { alumniMilestones } from '~/utils/alumni-profile'
+import { industryMilestones } from '~/utils/industry-profile'
 import { contactOffice, publicUi, sectionIntro, sections } from '~/utils/public-copy'
 import { programmeAssurance, researchProfile } from '~/utils/research-profile'
 
@@ -129,14 +130,31 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
           </PublicLink>
         </section>
       </template>
-      <section v-if="props.section === 'global'">
-        <h2>Ways to work with us</h2>
-        <ul class="site-grid">
-          <li class="site-card"><h3>Propose a joint project</h3><p>Research, joint courses and academic visits.</p></li>
-          <li class="site-card"><h3>Offer an internship</h3><p>Placements and capstone topics.</p></li>
-          <li class="site-card"><h3>Join an advisory discussion</h3><p>Discuss skills and curriculum priorities.</p></li>
-        </ul>
-      </section>
+      <template v-if="props.section === 'global'">
+        <section class="space-y-4" aria-labelledby="industry-milestones">
+          <h2 id="industry-milestones">Selected industry and university engagements</h2>
+          <p>These dated examples are not current listings for scholarships, placements or exchanges.</p>
+          <ul class="site-grid">
+            <li v-for="milestone in industryMilestones" :key="milestone.source" class="site-card min-w-0 space-y-3">
+              <p class="text-sm font-semibold">
+                {{ milestone.category }} · <time :datetime="milestone.date">{{ milestone.dateLabel }}</time>
+              </p>
+              <h3>{{ milestone.title }}</h3>
+              <p>{{ milestone.description }}</p>
+              <PublicLink :preview="preview" external :to="milestone.source" class="site-text-link inline-flex min-h-11 items-center">
+                {{ milestone.sourceLabel }}
+              </PublicLink>
+            </li>
+          </ul>
+        </section>
+        <section class="site-card space-y-3" aria-labelledby="industry-collaborate">
+          <h2 id="industry-collaborate">Start a conversation</h2>
+          <p>Contact the Faculty Office to propose a research project, a technical talk or a supervised placement. Include your organisation, the scope and the dates you have in mind.</p>
+          <PublicLink :preview="preview" :to="publicPaths.contact" class="site-text-link inline-flex min-h-11 items-center">
+            Contact the Faculty Office
+          </PublicLink>
+        </section>
+      </template>
       <ul v-if="section.topics" class="site-grid">
         <li v-for="topic in section.topics" :key="topic.title" class="site-card">
           <h2>{{ topic.title }}</h2>
@@ -224,7 +242,7 @@ const intro = computed(() => sectionIntro(props.section, props.page, props.websi
             </PublicLink>
           </li>
         </ul>
-        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni') || listing?.state === 'unavailable')" class="site-note">
+        <p v-if="listing?.state !== 'ready' && ((props.section !== 'research' && props.section !== 'programme' && props.section !== 'alumni' && props.section !== 'global') || listing?.state === 'unavailable')" class="site-note">
           {{ listing?.state === 'unavailable' ? publicUi.unavailable : section.empty }}
         </p>
       </template>
