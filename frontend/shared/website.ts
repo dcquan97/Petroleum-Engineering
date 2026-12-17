@@ -1,5 +1,5 @@
 import { safeHttpsUrl } from '../lib/safe-url.ts'
-import { publicPaths } from '../lib/site-routes.ts'
+import { isSlug, publicPaths } from '../lib/site-routes.ts'
 
 export type MenuEntry = { label: string, target: string, visible: boolean }
 export const websiteFields = {
@@ -48,6 +48,11 @@ export function matchesMediaSignature(bytes: Uint8Array, type: MediaType): boole
 export function mediaPath(value: unknown): string | undefined {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)) return
   return `/api/v1/public/media/${value}`
+}
+
+export function newsCoverPath(slug: unknown, key: unknown): string | undefined {
+  if (!isSlug(slug) || typeof key !== 'string' || !mediaPath(key)) return
+  return `/api/v1/public/news/${slug}/cover/${key}`
 }
 
 export function isInternalTarget(target: string) {

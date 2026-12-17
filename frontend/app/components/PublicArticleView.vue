@@ -11,6 +11,7 @@ defineProps<{
   publishedAt?: string
   sourceUrl?: string
   preview?: boolean
+  coverPostSlug?: string
   assetIds?: Record<string, number>
 }>()
 </script>
@@ -24,7 +25,7 @@ defineProps<{
       <h1 v-else>{{ title }}</h1>
       <p v-if="publishedAt"><time :datetime="publishedAt">{{ publishedAt.slice(0, 10) }}</time></p>
       <p>{{ summary }}</p>
-      <ArticleDocumentBody v-if="paragraphs || articleDocument" :document="articleDocument" :paragraphs="paragraphs" :preview="preview" :asset-ids="assetIds" />
+      <ArticleDocumentBody v-if="paragraphs || articleDocument" :document="articleDocument" :paragraphs="paragraphs" :cover-post-slug="coverPostSlug" :preview="preview" :asset-ids="assetIds" />
       <template v-if="paragraphs && sourceUrl">
         <span v-if="preview">{{ publicUi.source }}</span>
         <a v-else :href="sourceUrl" class="site-text-link" rel="noreferrer">{{ publicUi.source }}</a>

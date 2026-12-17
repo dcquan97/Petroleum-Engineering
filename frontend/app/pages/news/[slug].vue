@@ -31,5 +31,5 @@ if (import.meta.server && !record.value) {
 
 <template>
   <PublicArticleView :title="title" :summary="description" :paragraphs="record?.paragraphs"
-    :article-document="record?.articleDocument" :published-at="record?.publishedAt" :source-url="record?.sourceUrl" />
+    :article-document="record?.articleDocument" :cover-post-slug="record ? slug : undefined" :published-at="record?.publishedAt" :source-url="record?.sourceUrl" />
 </template>

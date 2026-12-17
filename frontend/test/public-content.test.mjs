@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parsePublishedList, parsePublishedPost, parsePublishedRecord, safeHttpsUrl } from '../shared/public-content.ts'
-import { loadPublicList, loadPublicPost } from '../server/utils/published-gateway.ts'
+import { loadPublicList, loadPublicPost, publicNewsReferencesCover } from '../server/utils/published-gateway.ts'
 
 const verified = {
   slug: 'reviewed-record',
@@ -94,5 +94,33 @@ test('handles empty, missing, malformed, oversized and unavailable upstream resp
   assert.equal((await loadPublicPost({ ...options, fetcher: down }, 'reviewed-record')).state, 'unavailable')
   for (const fetcher of [down, invalid, oversized]) {
     assert.equal((await loadPublicList({ ...options, fetcher }, 'news')).state, 'unavailable')
+  }
+})
+
+
+test('a News cover must match the current published snapshot and UUID', async () => {
+  const slug = verified.slug
+  const key = '11111111-1111-4111-8111-111111111111'
+  const otherKey = '22222222-2222-4222-8222-222222222222'
+  const cover = { key, alt: 'Illustrated cover', caption: 'Illustration' }
+  const articleDocument = { version: 2, cover, doc: { type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'Plain text.' }] },
+    { type: 'articleImage', attrs: { ...cover, key: otherKey } },
+  ] } }
+  let snapshot = { ...verified, articleDocument }
+  const options = { enabled: true, origin, fetcher: async (url) => {
+    assert.equal(url.pathname, '/api/v1/public/news/' + slug)
+    return Response.json({ record: snapshot })
+  } }
+  assert.equal(await publicNewsReferencesCover(options, slug, key), true)
+  assert.equal(await publicNewsReferencesCover(options, slug, otherKey), false)
+  for (const [badSlug, badKey] of [['../private', key], [slug, '../admin'], [slug, 'invalid']]) {
+    assert.equal(await publicNewsReferencesCover({ ...options, fetcher: () => assert.fail('unexpected fetch') }, badSlug, badKey), false)
+  }
+  assert.equal(await publicNewsReferencesCover({ ...options, enabled: false }, slug, key), false)
+  for (const change of [{ status: 'draft' }, { verificationStatus: 'pending' }, { slug: 'different-post' },
+    { articleDocument: { ...articleDocument, cover: undefined } }, { articleDocument: undefined }]) {
+    snapshot = { ...verified, articleDocument, ...change }
+    assert.equal(await publicNewsReferencesCover(options, slug, key), false)
   }
 })

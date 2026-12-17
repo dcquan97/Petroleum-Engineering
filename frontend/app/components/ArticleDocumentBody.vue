@@ -42,6 +42,7 @@ export default defineComponent({
     document: Object as PropType<ArticleDocument>,
     paragraphs: { type: Array as PropType<string[]>, default: () => [] },
     preview: Boolean,
+    coverPostSlug: { type: String, default: undefined },
     assetIds: { type: Object as PropType<Record<string, number>>, default: () => ({}) },
   },
   setup(props) {
@@ -52,7 +53,7 @@ export default defineComponent({
         : props.paragraphs.map(paragraph => h('p', { class: 'whitespace-pre-line' }, paragraph))
       const cover = parsed?.document.version === 2 ? parsed.document.cover : undefined
       if (cover) {
-        body?.unshift(h(ArticleMediaFigure, { image: cover, preview: props.preview, assetId: props.assetIds[cover.key] }))
+        body?.unshift(h(ArticleMediaFigure, { image: cover, preview: props.preview, assetId: props.assetIds[cover.key], coverPostSlug: props.coverPostSlug }))
       }
       return h('div', { class: 'article-document space-y-5 leading-relaxed' }, body)
     }

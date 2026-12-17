@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { mediaPath } from '#shared/website'
+import { mediaPath, newsCoverPath } from '#shared/website'
 import type { ArticleImage } from '~~/lib/article-document'
 
-const props = defineProps<{ image: ArticleImage, preview?: boolean, assetId?: number }>()
+const props = defineProps<{ image: ArticleImage, preview?: boolean, assetId?: number, coverPostSlug?: string }>()
 const blobUrl = ref<string>()
 const failed = ref(false)
-const src = computed(() => props.preview ? blobUrl.value : mediaPath(props.image.key))
+const src = computed(() => {
+  if (props.preview) return blobUrl.value
+  return props.coverPostSlug ? newsCoverPath(props.coverPostSlug, props.image.key) : mediaPath(props.image.key)
+})
 
 if (import.meta.client && props.preview) {
   const { getPng, generation } = useAdminApi()
