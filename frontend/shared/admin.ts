@@ -17,6 +17,8 @@ export type Item = ContentFields & {
   version: number
   visualLayout?: VisualLayout | null
   articleDocument?: ArticleDocument | null
+  publishCoverWithPost?: boolean
+  publicVersionPublishedAt?: string | null
   updatedAt?: string
   academicDetail?: string
   evidenceSource?: string

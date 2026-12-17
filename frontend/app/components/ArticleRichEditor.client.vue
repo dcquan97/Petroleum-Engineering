@@ -3,6 +3,7 @@ import { Node } from '@tiptap/core'
 import type { JSONContent } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
+import { cleanArticlePaste } from '~~/lib/article-paste'
 import { articleHttpsUrl, parseArticleImage } from '~~/lib/article-document'
 import type { ArticleDocument, ArticleImage, ArticleMark, ArticleNode } from '~~/lib/article-document'
 
@@ -76,14 +77,15 @@ const editor = useEditor({
   }), ArticleRoot, ArticleImageBlock],
   editorProps: {
     attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Nội dung văn bản' },
-    // Pasting uses the plain-text clipboard representation. This also keeps
-    // image-only clipboards and third-party HTML out of the DOM parser.
-    transformPastedHTML: () => '',
+    transformPastedHTML: html => cleanArticlePaste(html, document),
     handleDOMEvents: {
       paste: (view, event) => {
+        const clipboard = event.clipboardData
+        const html = clipboard?.getData('text/html')
+        if (html && cleanArticlePaste(html, document)) return false
         event.preventDefault()
-        const text = event.clipboardData?.getData('text/plain')
-        if (text) view.pasteText(text, event)
+        const text = clipboard?.getData('text/plain')
+        if (text) view.pasteText(text.slice(0, 24_000), event)
         return true
       },
     },
@@ -258,6 +260,7 @@ function removeLink() {
       action="Áp dụng ảnh nội dung" @select="saveImage" @cancel="closeImages" />
     <button v-if="pickerOpen && selectedImage" type="button" class="article-tool" :disabled="disabled"
       @click="removeImage">Gỡ ảnh nội dung đã chọn</button>
+    <p class="px-3 pt-2 text-sm">Dán giữ tiêu đề, danh sách và liên kết HTTPS. Dùng Ctrl/⌘ + Shift + V để dán văn bản thuần.</p>
     <EditorContent :editor="editor" class="article-document" />
   </div>
 </template>

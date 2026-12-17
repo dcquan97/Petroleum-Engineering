@@ -8,7 +8,9 @@ import type { ArticleDocument, ArticleImage, ArticleSeo } from '~~/lib/article-d
 import { articlePreviewParagraphs } from '~~/lib/article-preview'
 import { mediaPath } from '#shared/website'
 import type { MediaAsset } from '#shared/website'
-import { publicPaths } from '~~/lib/site-routes'
+import { articleMatchesPublished } from '~~/lib/admin-public-article'
+import type { PostResult } from '#shared/public-content'
+import { postPath, publicPaths } from '~~/lib/site-routes'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: route => route.path + String(route.query.scope ?? '') })
 const route = useRoute()
@@ -67,6 +69,35 @@ const dirty = computed(() => creating
 ))
 useVisualEditor(dirty, working, savedTarget)
 const canPublishItem = computed(() => canPublish(identity.value?.role))
+const includeCover = ref(false)
+const verifiedPublic = ref<'checking' | 'current' | 'different' | 'unavailable'>('unavailable')
+const publicLink = computed(() => item.value?.kind === 'post' && item.value.status === 'published'
+  && (verifiedPublic.value === 'current' || verifiedPublic.value === 'different') ? postPath(item.value.slug) : undefined)
+let publicCheck = 0
+
+async function checkPublicArticle() {
+  const id = ++publicCheck
+  const record = item.value
+  verifiedPublic.value = 'unavailable'
+  if (!record || record.kind !== 'post' || record.status !== 'published' || !postPath(record.slug)) return
+  verifiedPublic.value = 'checking'
+  try {
+    const result = await $fetch<PostResult>(`/api/v1/public/news/${record.slug}`, { cache: 'no-store', retry: 0 })
+    if (id !== publicCheck) return
+    verifiedPublic.value = result.state === 'ready' && result.record.slug === record.slug
+      && (!record.publicVersionPublishedAt || result.record.publishedAt === record.publicVersionPublishedAt)
+      ? articleMatchesPublished(record, result.record) ? 'current' : 'different'
+      : 'unavailable'
+  } catch {
+    if (id === publicCheck) verifiedPublic.value = 'unavailable'
+  }
+}
+
+watch(item, () => {
+  includeCover.value = false
+  void checkPublicArticle()
+})
+onBeforeUnmount(() => { ++publicCheck })
 const workflowNotices: Record<string, string> = {
   publish: 'Đã xuất bản.',
   unpublish: 'Đã gỡ xuất bản.',
@@ -112,6 +143,7 @@ function setCover(image?: ArticleImage) {
   else delete document.cover
   rich.value = document
   coverPickerOpen.value = false
+  includeCover.value = false
 }
 
 function setSeo(field: keyof ArticleSeo, event: Event) {
@@ -229,9 +261,14 @@ function save() {
 }
 
 function workflow(action: string, confirmation: string) {
-  if (!item.value || !confirm(confirmation)) return
+  if (!item.value) return
+  const coverKey = action === 'publish' && canPublishItem.value && item.value.publishCoverWithPost
+    && includeCover.value ? cover.value?.key : undefined
+  if (!confirm(coverKey ? 'Xuất bản bài viết và công khai ảnh bìa được chọn?' : confirmation)) return
   return run(async () => {
-    const data = await request<{ item: Item }>(`${endpoint}/${action}`, 'POST', { version: item.value?.version })
+    const data = await request<{ item: Item }>(`${endpoint}/${action}`, 'POST', {
+      version: item.value?.version, ...(coverKey ? { publish_cover_key: coverKey } : {}),
+    })
     setItem(data.item)
     notice.value = workflowNotices[action] ?? 'Đã khôi phục vào bản nháp.'
   })
@@ -341,7 +378,7 @@ onMounted(() => { if (!creating) void load() })
                 <button v-if="cover" type="button" class="admin-button" @click="setCover()">Gỡ ảnh bìa</button>
               </div>
               <ArticleMediaPicker v-if="coverPickerOpen" :initial="cover" :disabled="working"
-                action="Áp dụng ảnh bìa" @select="setCover" @cancel="coverPickerOpen = false" />
+                allow-upload action="Áp dụng ảnh bìa" @select="setCover" @cancel="coverPickerOpen = false" />
             </div>
             <label>Tiêu đề SEO
               <input :value="seo?.title ?? ''" :maxlength="articleSeoTitleLimit" @input="setSeo('title', $event)">
@@ -375,12 +412,29 @@ onMounted(() => { if (!creating) void load() })
 
       <div v-if="item" class="admin-panel">
         <h2 class="text-xl font-semibold">Quy trình</h2>
-        <p>{{ item.status === 'published' ? 'Có bản công khai. Bản công khai chỉ đổi khi xuất bản lại.' : 'Bản nháp chưa công khai.' }}</p>
+        <div v-if="activeKind === 'post'" class="space-y-2">
+          <p aria-live="polite">
+            {{ item.status === 'draft' ? 'Bản nháp đã lưu, chưa công khai.'
+              : verifiedPublic === 'current' ? 'Đã xuất bản. Bản lưu trùng với nội dung công khai.'
+                : verifiedPublic === 'different' ? 'Đã lưu bản nháp. Bản công khai có thể khác bản lưu.'
+                  : verifiedPublic === 'checking' ? 'Đang kiểm tra bản công khai…'
+                    : 'CMS ghi nhận đã xuất bản, nhưng chưa xác minh được trang công khai.' }}
+          </p>
+          <a v-if="publicLink" :href="publicLink" target="_blank" rel="noopener noreferrer" class="site-text-link">Mở bài công khai</a>
+          <button v-else-if="item.status === 'published' && verifiedPublic === 'unavailable'" class="site-text-link" type="button"
+            @click="checkPublicArticle">Kiểm tra lại</button>
+        </div>
+        <p v-else>{{ item.status === 'published' ? 'Có bản công khai. Bản công khai chỉ đổi khi xuất bản lại.' : 'Bản nháp chưa công khai.' }}</p>
         <p v-if="item.reviewState">{{ reviewLabels[item.reviewState] }}</p>
         <p v-if="item.reviewedAt && item.reviewerId" class="text-sm">
           Duyệt lúc {{ item.reviewedAt }} · ID người duyệt {{ item.reviewerId }}
         </p>
         <p v-if="dirty">Lưu phần đang sửa trước khi dùng các thao tác dưới đây.</p>
+        <label v-if="canPublishItem && item.publishCoverWithPost && cover" class="flex items-start gap-2">
+          <input v-model="includeCover" type="checkbox" :disabled="working || dirty">
+          Công khai ảnh bìa cùng bài viết khi chọn Xuất bản
+        </label>
+        <p v-else-if="canPublishItem && cover && !item.publishCoverWithPost" class="text-sm">Máy chủ hiện tại yêu cầu ảnh bìa đã được xuất bản riêng trước khi công khai bài.</p>
         <div class="flex flex-wrap gap-2">
           <button v-if="activeKind !== 'post'" type="button" class="admin-button" :disabled="working || dirty" @click="showPreview">Xem trước</button>
           <button type="button" class="admin-button" :disabled="working" @click="showRevisions">Lịch sử phiên bản</button>
