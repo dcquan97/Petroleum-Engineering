@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { articlePublicationDate } from '~~/lib/article-date'
 import type { ArticleDocument } from '~~/lib/article-document'
 import { publicPaths } from '~~/lib/site-routes'
 import { publicUi } from '~/utils/public-copy'
 
-defineProps<{
+const props = defineProps<{
   title: string
   summary: string
   paragraphs?: string[]
@@ -14,6 +15,7 @@ defineProps<{
   coverPostSlug?: string
   assetIds?: Record<string, number>
 }>()
+const publicationDate = computed(() => articlePublicationDate(props.publishedAt))
 </script>
 
 <template>
@@ -23,7 +25,7 @@ defineProps<{
       <NuxtLink v-else :to="publicPaths.news" class="site-text-link">← News &amp; events</NuxtLink>
       <h3 v-if="preview" class="preview-title">{{ title }}</h3>
       <h1 v-else>{{ title }}</h1>
-      <p v-if="publishedAt"><time :datetime="publishedAt">{{ publishedAt.slice(0, 10) }}</time></p>
+      <p v-if="publicationDate">Published <time :datetime="publishedAt">{{ publicationDate }}</time></p>
       <p>{{ summary }}</p>
       <ArticleDocumentBody v-if="paragraphs || articleDocument" :document="articleDocument" :paragraphs="paragraphs" :cover-post-slug="coverPostSlug" :preview="preview" :asset-ids="assetIds" />
       <template v-if="paragraphs && sourceUrl">
