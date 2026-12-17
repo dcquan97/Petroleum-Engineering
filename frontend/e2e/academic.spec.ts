@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { openMore } from './admin-menu'
 import type { Page } from '@playwright/test'
 
 async function login(page: Page, site: string, email: string, password: string) {
@@ -40,6 +41,7 @@ test('academic editor submits private evidence and publisher reviews before publ
   const guest = await browser.newContext({ baseURL })
   try {
     await login(page, CMS_E2E_SITE, CMS_E2E_EDITOR_EMAIL, CMS_E2E_EDITOR_PASSWORD)
+    await openMore(page)
     await page.getByRole('link', { name: 'Học thuật', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Học thuật', exact: true })).toBeVisible()
     await fitsAtAllWidths(page)

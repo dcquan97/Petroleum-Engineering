@@ -328,3 +328,88 @@
 .visual-preview-scroll[data-width="desktop"] .visual-preview-width,
 .visual-preview-scroll[data-width="tablet"] .visual-preview-width { max-width: none; }
 .site-shell-preview { min-height: 0; }
+
+/* Admin workspace */
+.admin-shell { background: var(--home-bg); --pe-line: var(--home-line); }
+.admin-shell :is(.admin-heading,.admin-panel h2,.admin-results h2) { font-family: inherit; letter-spacing: -.02em; }
+.admin-shell .admin-heading { line-height: 1.2; font-weight: 750; }
+.admin-main { max-width: 1540px; margin-inline: auto; }
+.admin-context { align-items: center; margin-bottom: 24px; font-size: .88rem; }
+.admin-context select { min-height: 40px; border-color: var(--pe-line); }
+.admin-sidebar { background: #0b2a43; padding-top: 24px; }
+.admin-sidebar-brand { font-size: .96rem; padding-bottom: 22px; border-color: #ffffff32; }
+:is(.admin-sidebar-brand,.login-brand) img { flex: none; background: white; border-radius: 50%; padding: 3px; }
+.admin-nav { font-weight: 550; cursor: pointer; gap: 12px; }
+.admin-nav[aria-current="page"], .admin-toggle.is-active { background: #214862; }
+.admin-nav[aria-current="page"] { box-shadow: inset 3px 0 #ffb43c; }
+.admin-sidebar .admin-nav:focus-visible { outline-color: #ffca66; outline-offset: 0; }
+.admin-more { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid #ffffff29; padding-top: 12px; margin-top: 10px; }
+.admin-more span { width: 20px; text-align: center; }
+.admin-toggle { display: none; }
+.admin-shell .admin-button { background: #006c70; border-radius: 8px; justify-content: center; }
+.admin-shell .admin-button:enabled:hover, .admin-shell a.admin-button:hover { background: #015357; }
+.admin-kpis .admin-panel { border-top: 3px solid #14858b; }
+.admin-kpis dd { font-family: inherit; color: var(--pe-link); }
+.admin-main .parity-filters { font-size: .9rem; }
+.admin-main .parity-filters label:first-child { flex: 2 1 280px; }
+.admin-main :is(.parity-filters,.admin-form) :is(input,select,textarea) { font-size: 1rem; font-weight: 400; border-color: color-mix(in srgb,var(--pe-muted) 72%,var(--pe-surf)); }
+.admin-results { background: var(--pe-surf); border: 1px solid var(--pe-line); border-radius: 12px; }
+.admin-results li { display: grid; gap: 16px; align-items: center; grid-template-columns: minmax(0,1fr) 9rem 6.3rem auto; padding: 14px 20px; }
+.admin-results li + li { border-top: 1px solid var(--pe-line); }
+.admin-results li:focus-within, .admin-results li:hover { background: color-mix(in srgb,var(--pe-teal) 6%,transparent); }
+.admin-results time, .admin-results small { color: var(--pe-muted); font-size: .85rem; }
+.admin-results a { min-width: 44px; justify-content: center; }
+.admin-chip { border-radius: 6px; background: #fff1e2; color: #893400; padding: 5px 10px; font-size: .8rem; font-weight: 650; text-align: center; }
+.admin-chip.is-saved { background: #dcf2ed; color: #005953; }
+
+.admin-shell:not(.admin-authenticated) .admin-main { display: flex; flex-direction: column; max-width: none; }
+.admin-login { width: min(100%, 448px); margin: auto; padding: clamp(20px,4vw,38px); border-radius: 18px; box-shadow: 0 16px 56px #09294810; }
+.login-brand { display: flex; gap: 12px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--pe-line); font-size: .85rem; color: var(--pe-muted); }
+.login-brand strong { display: block; color: var(--pe-ink); font-size: .98rem; }
+.admin-login .admin-heading { margin-top: 22px; font-size: 1.85rem; }
+.admin-login p { margin-top: 4px; color: var(--pe-muted); }
+.admin-login form { margin-top: 22px; }
+.admin-login small { color: var(--pe-muted); margin-top: -10px; line-height: 1.5; }
+.login-password { position: relative; margin-top: 4px; }
+.admin-login .login-password input { padding-right: 70px; }
+.login-password button { position: absolute; inset: 0 0 0 auto; min-width: 64px; font-weight: 600; color: var(--pe-link); cursor: pointer; }
+.admin-login .admin-button { width: 100%; min-height: 48px; margin-top: 4px; }
+
+@media (max-width: 980px) {
+  .admin-results li { grid-template-columns: auto 1fr auto; gap: 6px 12px; padding: 12px 14px; }
+  .admin-results li div { grid-column: 1 / 3; }
+  .admin-results a { grid-column: 3; grid-row: 1 / 3; }
+  .admin-results time, .admin-chip { font-size: .75rem; }
+  .admin-chip { padding: 4px 6px; }
+}
+@media (max-width: 760px) {
+  .admin-sidebar { overflow: visible; padding-top: 5px; box-shadow: 0 -4px 20px #06193919; }
+  .admin-toggle { display: flex; }
+  .admin-toggle span { line-height: 20px; height: 20px; }
+  .admin-nav { gap: 3px; font-size: clamp(10px,2.95vw,12px); }
+  .admin-nav[aria-current="page"], .admin-toggle.is-active { box-shadow: inset 0 3px #ffb43c; }
+  .admin-more { display: none; position: absolute; right: 8px; bottom: calc(100% + 6px); width: min(310px,95vw); padding: 10px; background: #0b2a43; border-radius: 14px; box-shadow: 0 8px 36px #07152147; max-height: calc(100dvh - 110px); overflow: auto; }
+  .admin-more.is-open { display: flex; }
+  .admin-more .admin-nav { flex-direction: row; gap: 12px; padding: 8px 12px; font-size: 15px; justify-content: flex-start; }
+  .admin-main { padding-bottom: calc(86px + env(safe-area-inset-bottom,0px)); }
+  .admin-context { font-size: .8rem; gap: 6px; margin-bottom: 18px; }
+  .admin-main :is(button, a, input, textarea, select) { scroll-margin-bottom: 88px; }
+  .admin-main .parity-filters label { flex-basis: 100px; }
+  .admin-main .parity-filters label:first-child { flex-basis: 100%; }
+  .admin-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+}
+
+/* Keep the selected value legible with WebKit's native light control in dark mode. */
+@media (forced-colors: none) {
+  .admin-shell :is(.admin-theme,.admin-form,.parity-filters) select {
+    appearance: none;
+    color: var(--pe-ink);
+    background-color: var(--pe-surf);
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 15px center, right 10px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 30px;
+  }
+}

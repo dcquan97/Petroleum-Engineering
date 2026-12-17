@@ -1,3 +1,5 @@
+import type { ItemList } from '#shared/admin'
+import { filterContent } from '#shared/parity-data'
 import { cmsRuntime } from '../../../utils/cms-runtime'
 import { isMediaType, matchesMediaSignature, mediaLimit } from '#shared/website'
 import { siteSeo } from '#shared/site-seo'
@@ -56,6 +58,8 @@ export default defineEventHandler(async (event) => {
     body = upload ? new Uint8Array(raw) : raw.toString('utf8')
   }
 
+  const filter = getRequestHeader(event, 'x-cms-filter')
+  if (filter && filter.length > 2400) throw createError({ statusCode: 400 })
   try {
     const url = new URL(path, upstreamOrigin(upstream, false))
     if (method === 'GET' && path === '/api/v1/admin/content') {
@@ -87,6 +91,16 @@ export default defineEventHandler(async (event) => {
     const retryAfter = response.headers.get('retry-after')
     if (response.status === 429 && retryAfter && /^\d{1,3}$/.test(retryAfter)) setResponseHeader(event, 'retry-after', Number(retryAfter))
     setResponseStatus(event, response.status)
+    // Keep private search terms out of URLs and Rails logs. One authorized
+    // upstream page per request, even when this batch has no matches.
+    if (response.status === 200 && method === 'GET' && path === '/api/v1/admin/content' && filter) {
+      const params = new URLSearchParams(filter)
+      const page = result as ItemList
+      return {
+        items: filterContent(page.items, params.get('q') ?? '', params.get('status') ?? '', params.get('kind') ?? ''),
+        hasMore: page.hasMore,
+      }
+    }
     return result
   } catch {
     throw createError({ statusCode: 503, statusMessage: 'Administration unavailable' })

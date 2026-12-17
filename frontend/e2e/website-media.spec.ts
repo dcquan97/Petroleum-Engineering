@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { openMore } from './admin-menu'
 import type { Page } from '@playwright/test'
 
 async function assertFits(page: Page) {
@@ -76,6 +77,7 @@ test('site admin can publish approved branding and navigation while media remain
     }, { timeout: 18_000 })
 
     await test.step('Save draft branding and configure a hidden menu entry', async () => {
+      await openMore(page)
       await adminNav.getByRole('link', { name: 'Website và menu', exact: true }).click()
       await expect(page).toHaveURL(/\/admin\/website$/)
       await page.getByLabel('Tên website', { exact: true }).fill(title)

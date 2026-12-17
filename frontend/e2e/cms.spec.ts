@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { openMore } from './admin-menu'
 import type { Page } from '@playwright/test'
 
 const publicRoutes = ['/', '/about', '/programme', '/study', '/research', '/people', '/global', '/alumni', '/news', '/impact', '/contact', '/status', '/news/non-existent-test-article']
@@ -64,6 +65,7 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     for (const width of widths) {
       await page.setViewportSize({ width, height: 920 })
       await fitsViewport(page)
+      await openMore(page)
       await expect(adminNav.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true })).toBeVisible()
     }
     await adminNav.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true }).click()
@@ -130,6 +132,7 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     page.once('dialog', dialog => dialog.accept())
     await page.getByRole('button', { name: 'Xóa bản nháp' }).click()
     await expect(page).toHaveURL(/\/admin\/content$/)
+    await openMore(page)
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
     await expect(page).toHaveURL(/\/admin\/login$/)
     await page.reload()

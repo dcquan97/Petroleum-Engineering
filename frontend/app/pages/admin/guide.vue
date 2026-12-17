@@ -46,9 +46,10 @@ const publishing = computed(() => canPublish(identity.value?.role))
       <h2 class="text-xl font-semibold">Tạo, chỉnh sửa và xem trước</h2>
       <ol class="list-decimal space-y-2 pl-5">
         <li>Vào <NuxtLink to="/admin/content" class="site-text-link inline-flex min-h-11 items-center">Nội dung</NuxtLink> và chọn <strong>Tạo bản nháp</strong>.</li>
-        <li>Chọn <strong>Bài viết</strong> để tạo mục tin mới và nhập slug. Với một tuyến cố định, dùng Quản lý trang.</li>
-        <li>Điền tiêu đề, tóm tắt và nội dung văn bản. Dùng dòng trống để ngắt đoạn rồi chọn <strong>Lưu bản nháp</strong>.</li>
-        <li>Muốn sửa nội dung đã có, chọn liên kết <strong>Sửa</strong> trên thẻ tương ứng. Chọn <strong>Xem trước</strong> sau khi lưu để đọc bản nháp riêng tư.</li>
+        <li>Trên điện thoại, chọn <strong>Viết bài</strong> để vào nhanh. Mở <strong>Thêm</strong> để quản lý trang, hồ sơ học thuật hoặc đăng xuất.</li>
+        <li>Nhập tiêu đề, kiểm tra slug gợi ý, viết tóm tắt và nội dung. Dùng thanh công cụ để định dạng. Khi chọn ảnh bìa hoặc chèn ảnh, điền văn bản thay thế.</li>
+        <li>Chọn <strong>Xem trước</strong> để đọc cả phần vừa sửa. Chọn <strong>Lưu bản nháp</strong> và đợi <strong>Đã lưu</strong> trước khi rời trang. Hệ thống không tự lưu. Nếu có xung đột, sao chép phần vừa sửa trước khi tải bản mới.</li>
+        <li>Muốn sửa bài cũ, tìm theo tiêu đề, slug hoặc tóm tắt rồi chọn <strong>Sửa</strong> ở dòng tương ứng. Với trang cố định, mở <strong>Quản lý trang</strong>.</li>
         <li>Với bản chưa xuất bản, chọn <strong>Xóa bản nháp</strong> và xác nhận để đưa mục ra khỏi danh sách.</li>
       </ol>
     </section>
@@ -110,7 +111,7 @@ const publishing = computed(() => canPublish(identity.value?.role))
 
     <section class="admin-panel">
       <h2 class="text-xl font-semibold">Tính năng đang chờ</h2>
-      <p>Giữ tệp JPEG/WebP gốc, phiên bản ảnh, PDF công khai, đính kèm tệp vào bài, xóa tệp khỏi bộ lưu trữ, mô-đun đối tác, quản lý tài khoản và vai trò, trình soạn thảo định dạng, dịch nội dung và gửi biểu mẫu liên hệ chưa có trong màn hình quản trị này.</p>
+      <p>Giữ tệp JPEG/WebP gốc, phiên bản ảnh, PDF công khai, đính kèm PDF vào bài, xóa tệp khỏi bộ lưu trữ, mô-đun đối tác, quản lý tài khoản và vai trò, dịch nội dung và gửi biểu mẫu liên hệ chưa có trong màn hình quản trị này.</p>
     </section>
   </article>
 </template>

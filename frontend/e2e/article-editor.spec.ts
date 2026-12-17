@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { openMore } from './admin-menu'
 
 const session = {
   identity: { role: 'publisher', site: { slug: 'article-fixture', name: 'Article fixture' } },
@@ -219,6 +220,7 @@ test('rich media and SEO snapshots survive a private edit and are visible in a s
     await mediaCard.getByRole('button', { name: 'Gỡ ảnh công khai', exact: true }).click()
     await status('Đã gỡ ảnh công khai.')
     expect((await guest.request.get(publicMedia)).status()).toBe(404)
+    await openMore(page)
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
     await expect(page).toHaveURL(/\/admin\/login$/)
     await expect(editor).toHaveCount(0)

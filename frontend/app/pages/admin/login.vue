@@ -4,6 +4,7 @@ useSeoMeta({ title: 'Đăng nhập' })
 const { request } = useAdminApi()
 const form = reactive({ site: '', email: '', password: '' })
 const busy = ref(false)
+const reveal = ref(false)
 const error = ref('')
 
 async function login() {
@@ -15,6 +16,7 @@ async function login() {
   } catch (cause) {
     error.value = adminError(cause)
   } finally {
+    reveal.value = false
     form.password = ''
     busy.value = false
   }
@@ -22,13 +24,24 @@ async function login() {
 </script>
 
 <template>
-  <section class="admin-panel max-w-xl">
+  <section class="admin-panel admin-login">
+    <div class="login-brand">
+      <img src="/brand/dut.webp" alt="DUT" width="56" height="56">
+      <div>Đại học Đà Nẵng<strong>Trường Đại học Bách khoa</strong></div>
+    </div>
     <h1 class="admin-heading">Đăng nhập</h1>
-    <p>Dùng mã site, email và mật khẩu được cấp.</p>
+    <p>Quản trị website Kỹ thuật Dầu khí</p>
     <form class="admin-form" @submit.prevent="login">
-      <label>Mã site <input v-model.trim="form.site" required maxlength="100" autocapitalize="none" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+      <label>Mã site <input v-model.trim="form.site" aria-describedby="site-hint" required maxlength="100" autocapitalize="none" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+      <small id="site-hint">Mã site là mã website do quản trị viên cấp cho đơn vị của anh/chị.</small>
       <label>Email <input v-model.trim="form.email" type="email" required maxlength="254" autocomplete="username"></label>
-      <label>Mật khẩu <input v-model="form.password" type="password" required autocomplete="current-password"></label>
+      <div>
+        <label for="admin-password">Mật khẩu</label>
+        <div class="login-password">
+          <input id="admin-password" v-model="form.password" :type="reveal ? 'text' : 'password'" required autocomplete="current-password">
+          <button type="button" aria-controls="admin-password" :aria-pressed="reveal" @click="reveal = !reveal">{{ reveal ? 'Ẩn' : 'Hiện' }}</button>
+        </div>
+      </div>
       <p v-if="error" role="alert">{{ error }}</p>
       <button class="admin-button" type="submit" :disabled="busy">{{ busy ? 'Đang đăng nhập…' : 'Đăng nhập' }}</button>
     </form>

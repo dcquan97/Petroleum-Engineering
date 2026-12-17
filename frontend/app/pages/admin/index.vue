@@ -4,7 +4,7 @@ import { fetchDashboardItems, summariseDashboard } from '#shared/parity-data'
 import { kindLabels } from '~/utils/academic-copy'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
-const { request } = useAdminApi()
+const { request, peek } = useAdminApi()
 const data = ref<Awaited<ReturnType<typeof fetchDashboardItems>>>()
 const busy = ref(true)
 const error = ref('')
@@ -14,10 +14,12 @@ const maxCount = computed(() => Math.max(1, ...(dashboard.value?.months.map(mont
 async function load() {
   busy.value = true
   error.value = ''
-  data.value = undefined
+  const first = peek<ItemList>('content?offset=0&scope=general')
+  if (first) data.value = { items: first.items, limited: first.hasMore }
   try {
     data.value = await fetchDashboardItems(offset => request<ItemList>(`content?offset=${offset}&scope=general`))
   } catch (cause) {
+    data.value = undefined
     error.value = adminError(cause)
   } finally {
     busy.value = false
@@ -33,13 +35,17 @@ onMounted(() => { void load() })
       <h1 class="admin-heading">Tổng quan</h1>
       <NuxtLink to="/admin/content/new" class="admin-button">Bài viết mới</NuxtLink>
     </div>
-    <p v-if="busy" role="status">Đang tải tổng quan…</p>
+    <AdminSkeleton v-if="busy && !dashboard" />
     <div v-else-if="error" class="admin-panel">
       <p role="alert">{{ error }}</p>
       <button type="button" class="admin-button" @click="load">Tải lại</button>
     </div>
     <template v-else-if="dashboard">
-      <p v-if="data?.limited" class="site-note">Số liệu dựa trên tối đa 250 mục đã tải.</p>
+      <p class="site-note" aria-live="polite">
+        Thống kê {{ data?.items.length }} {{ data?.limited ? 'mục cập nhật gần nhất' : 'mục' }} trong Nội dung, gồm bài viết và trang.
+        <span v-if="busy">Đang cập nhật…</span>
+        <span v-else-if="data?.limited">Giới hạn 250 mục.</span>
+      </p>
       <dl class="admin-kpis">
         <div class="admin-panel"><dt>Tổng bài viết</dt><dd>{{ dashboard.posts }}</dd></div>
         <div class="admin-panel"><dt>Đã xuất bản</dt><dd>{{ dashboard.published }}</dd></div>

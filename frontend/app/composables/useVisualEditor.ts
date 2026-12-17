@@ -1,8 +1,9 @@
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import type { ComputedRef, Ref } from 'vue'
 
 export const visualEditorLogoutEvent = 'pe-visual-editor-before-logout'
 
-export function useVisualEditor(dirty: ComputedRef<boolean>, busy: ComputedRef<boolean> | Ref<boolean>) {
+export function useVisualEditor(dirty: ComputedRef<boolean>, busy: ComputedRef<boolean> | Ref<boolean>, savedTarget?: Ref<string>) {
   const { generation, identity } = useAdminApi()
   const started = generation.value
   const mounted = ref(false)
@@ -16,7 +17,8 @@ export function useVisualEditor(dirty: ComputedRef<boolean>, busy: ComputedRef<b
   }
 
   function beforeLogout(event: Event) {
-    if (active.value && dirty.value && !window.confirm('Đăng xuất và bỏ những thay đổi chưa lưu?')) event.preventDefault()
+    if (!active.value) return
+    if (busy.value || (dirty.value && !window.confirm('Đăng xuất và bỏ những thay đổi chưa lưu?'))) event.preventDefault()
   }
 
   onMounted(() => {
@@ -29,10 +31,14 @@ export function useVisualEditor(dirty: ComputedRef<boolean>, busy: ComputedRef<b
     window.removeEventListener('beforeunload', beforeUnload)
     window.removeEventListener(visualEditorLogoutEvent, beforeLogout)
   })
-  onBeforeRouteLeave((to) => {
-    if (to.path === '/admin/login' || !active.value) return
+  function guard(path: string) {
+    if (!active.value || savedTarget?.value === path) return
     if (busy.value) return false
     if (dirty.value) return window.confirm('Rời trang và bỏ những thay đổi chưa lưu?')
+  }
+  onBeforeRouteLeave(to => guard(to.path))
+  onBeforeRouteUpdate((to, from) => {
+    if (to.path !== from.path || to.query.scope !== from.query.scope) return guard(to.path)
   })
 
   return active

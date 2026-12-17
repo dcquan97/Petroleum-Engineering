@@ -75,7 +75,12 @@ test('new and saved post previews use the form without reading or writing throug
   await expect(title).toHaveValue('Bài mới chưa lưu')
   expect(apiCalls).toHaveLength(callsBeforeNewPreview)
 
-  await page.getByRole('link', { name: 'Quay lại nội dung' }).click()
+  const back = page.getByRole('link', { name: 'Quay lại nội dung' })
+  page.once('dialog', dialog => dialog.dismiss())
+  await back.click()
+  await expect(title).toHaveValue('Bài mới chưa lưu')
+  page.once('dialog', dialog => dialog.accept())
+  await back.click()
   await page.getByRole('link', { name: `Sửa ${saved.title}` }).click()
   await expect(title).toHaveValue(saved.title)
   const callsBeforeSavedPreview = apiCalls.length

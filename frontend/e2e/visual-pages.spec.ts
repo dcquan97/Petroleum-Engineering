@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
+import { openMore } from './admin-menu'
 import type { Page } from '@playwright/test'
 import { publicPages, publicPaths } from '../shared/site-routes'
 import { homeCopy } from '../app/utils/public-copy'
@@ -118,6 +119,7 @@ test.describe('visual editing on the disposable site', () => {
         await page.getByLabel('Phiên bản xem trước').selectOption('published')
         await expect(frame.locator('.site-hero h1')).toHaveText(homeCopy.title)
       }, { timeout: 30_000 })
+      await openMore(page)
       await page.getByRole('button', { name: 'Đăng xuất' }).click()
       await expect(page).toHaveURL(/\/admin\/login$/)
       expect((await page.request.get('/api/v1/admin/pages/home')).status()).toBe(401)
@@ -138,6 +140,7 @@ test.describe('visual editing on the disposable site', () => {
     try {
       await page.goto('/admin/pages/about')
       await entered.promise
+      await openMore(page)
       await page.getByRole('button', { name: 'Đăng xuất' }).click()
       await expect(page).toHaveURL(/\/admin\/login$/)
       held.resolve(undefined)

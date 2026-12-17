@@ -5,7 +5,7 @@ import type { MediaAsset } from '#shared/website'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 useSeoMeta({ title: 'Thư viện tệp' })
-const { identity, request } = useAdminApi()
+const { identity, request, peek } = useAdminApi()
 const assets = ref<MediaAsset[]>([])
 const file = ref<File>()
 const picker = useTemplateRef<HTMLInputElement>('picker')
@@ -32,7 +32,19 @@ async function run(action: () => Promise<void>) {
 }
 
 function load() {
-  return run(async () => { assets.value = (await request<{ assets: MediaAsset[] }>('media')).assets })
+  const previous = peek<{ assets: MediaAsset[] }>('media')
+  if (previous) {
+    assets.value = previous.assets
+    loading.value = false
+  }
+  return run(async () => {
+    try {
+      assets.value = (await request<{ assets: MediaAsset[] }>('media')).assets
+    } catch (cause) {
+      assets.value = []
+      throw cause
+    }
+  })
 }
 
 function pick(event: Event) {
@@ -74,7 +86,6 @@ onMounted(() => load())
   <section class="space-y-5">
     <h1 class="admin-heading">Thư viện tệp</h1>
     <NuxtLink to="/admin/guide#thu-vien" class="site-text-link inline-flex min-h-11 items-center">Hướng dẫn thư viện và quyền công khai</NuxtLink>
-    <p v-if="loading" role="status">Đang tải thư viện…</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <form class="admin-panel admin-form max-w-3xl" @submit.prevent="upload">
@@ -85,7 +96,8 @@ onMounted(() => load())
       <button type="submit" class="admin-button" :disabled="busy">Tải lên</button>
     </form>
     <button type="button" class="admin-button" :disabled="busy" @click="load">Tải lại thư viện</button>
-    <p v-if="!loading && !assets.length">Chưa có tệp.</p>
+    <AdminSkeleton v-if="loading" />
+    <p v-else-if="!error && !assets.length">Chưa có tệp.</p>
     <ul class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <li v-for="asset in assets" :key="asset.id" class="admin-panel">
         <h2 class="font-semibold">{{ asset.label }}</h2>

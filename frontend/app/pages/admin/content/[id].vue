@@ -10,7 +10,7 @@ import { mediaPath } from '#shared/website'
 import type { MediaAsset } from '#shared/website'
 import { publicPaths } from '~~/lib/site-routes'
 
-definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: route => route.path })
+definePageMeta({ layout: 'admin', middleware: 'admin-auth', key: route => route.path + String(route.query.scope ?? '') })
 const route = useRoute()
 const id = String(route.params.id ?? '')
 const academicScope = route.query.scope === 'academic'
@@ -50,14 +50,22 @@ const loading = ref(!creating)
 const error = ref('')
 const conflict = ref(false)
 const notice = ref('')
-const dirty = computed(() => item.value && (
+const initialDocument = JSON.stringify(rich.value)
+const initialKind = kind.value
+const saving = ref(false)
+const savedTarget = ref('')
+const dirty = computed(() => creating
+  ? kind.value !== initialKind || !!slug.value || Object.values(form).some(Boolean)
+    || Object.values(evidence).some(Boolean) || JSON.stringify(rich.value) !== initialDocument
+  : !!item.value && (
   item.value.title !== form.title || item.value.summary !== form.summary || item.value.body !== form.body
   || (activeKind.value === 'post' && (rich.value ? JSON.stringify(article.value?.document ?? rich.value) : undefined) !== richLoaded.value)
-  || (academicKind.value && (
-    item.value.academicDetail !== evidence.academicDetail
-    || item.value.evidenceSource !== evidence.evidenceSource || item.value.sourceUrl !== evidence.sourceUrl
+  || (!!academicKind.value && (
+    (item.value.academicDetail ?? '') !== evidence.academicDetail
+    || (item.value.evidenceSource ?? '') !== evidence.evidenceSource || (item.value.sourceUrl ?? '') !== evidence.sourceUrl
   ))
 ))
+useVisualEditor(dirty, working, savedTarget)
 const canPublishItem = computed(() => canPublish(identity.value?.role))
 const workflowNotices: Record<string, string> = {
   publish: 'Đã xuất bản.',
@@ -178,6 +186,8 @@ async function run(action: () => Promise<void>) {
       : adminError(cause)
   } finally {
     working.value = false
+    saving.value = false
+    savedTarget.value = ''
   }
 }
 
@@ -197,6 +207,7 @@ function save() {
     return
   }
   return run(async () => {
+    saving.value = true
     let fields: Record<string, unknown> = { ...form }
     if (article.value) {
       fields = { title: form.title, summary: form.summary, article_document: article.value.document }
@@ -207,7 +218,8 @@ function save() {
     }
     if (creating) {
       const data = await request<{ item: Item }>('content', 'POST', { item: { ...fields, kind: kind.value, slug: slug.value } })
-      await navigateTo({ path: `/admin/content/${data.item.id}`, query: listLocation.value.query })
+      savedTarget.value = `/admin/content/${data.item.id}`
+      await navigateTo({ path: savedTarget.value, query: listLocation.value.query }, { replace: true })
     } else if (item.value) {
       const data = await request<{ item: Item }>(endpoint, 'PATCH', { item: fields, version: item.value.version })
       setItem(data.item)
@@ -229,7 +241,8 @@ function archive() {
   if (!item.value || !confirm('Xóa bản nháp khỏi danh sách?')) return
   return run(async () => {
     await request(endpoint, 'DELETE', { version: item.value?.version })
-    await navigateTo(listLocation.value)
+    savedTarget.value = listLocation.value.path
+    await navigateTo(listLocation.value, { replace: true })
   })
 }
 
@@ -275,7 +288,12 @@ onMounted(() => { if (!creating) void load() })
 <template>
   <section class="space-y-5">
     <NuxtLink :to="listLocation" class="site-text-link">Quay lại nội dung</NuxtLink>
-    <h1 class="admin-heading">{{ creating ? 'Tạo bản nháp' : 'Sửa nội dung' }}</h1>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="admin-heading">{{ creating ? 'Tạo bản nháp' : 'Sửa nội dung' }}</h1>
+      <span v-if="item || creating" class="admin-chip" aria-live="polite" :class="{ 'is-saved': !creating && !dirty && !saving }">
+        {{ saving ? 'Đang lưu…' : dirty || creating ? 'Chưa lưu' : 'Đã lưu' }}
+      </span>
+    </div>
     <NuxtLink v-if="academicKind" to="/admin/guide#hoc-thuat" class="site-text-link">Hướng dẫn duyệt minh chứng</NuxtLink>
     <NuxtLink v-else to="/admin/guide#ban-nhap" class="site-text-link">Hướng dẫn biên tập</NuxtLink>
     <p v-if="error" role="alert">{{ error }}</p>

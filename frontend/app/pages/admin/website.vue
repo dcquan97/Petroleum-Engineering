@@ -9,12 +9,16 @@ import type { MediaAsset, WebsiteDraft, WebsiteStatus } from '#shared/website'
 
 definePageMeta({ layout: 'admin', middleware: ['admin-auth', 'site-admin'] })
 useSeoMeta({ title: 'Website và menu' })
-const { request } = useAdminApi()
+const { request, peek } = useAdminApi()
 const form = ref<WebsiteDraft>(emptyWebsite())
 const version = ref(0)
 const saved = ref('')
 const media = ref<MediaAsset[]>([])
 const loading = ref(true)
+const mediaLoading = ref(true)
+const mediaError = ref('')
+const refreshing = ref(false)
+const missingImage = (key: string) => key && !media.value.some(asset => asset.key === key)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -64,26 +68,48 @@ function setStatus(status: WebsiteStatus) {
   publishedSettings.value = status.publishedSettings ?? null
 }
 
+async function loadMedia() {
+  mediaLoading.value = true
+  mediaError.value = ''
+  try {
+    const library = await request<{ assets: MediaAsset[] }>('media')
+    if (active.value) media.value = library.assets.filter(asset => asset.mediaType === 'image/png')
+  } catch (cause) {
+    if (active.value) mediaError.value = adminError(cause)
+  } finally {
+    mediaLoading.value = false
+  }
+}
+
 async function load() {
   if (!active.value || busy.value) return
   if (dirty.value && !window.confirm('Tải bản đã lưu và bỏ các thay đổi hiện tại?')) return
-  loading.value = true
+  const cached = !saved.value && peek<WebsiteStatus>('website')
+  if (cached) setStatus(cached)
+  refreshing.value = true
+  loading.value = !cached
   error.value = ''
   notice.value = ''
   try {
-    const [website, library] = await Promise.all([request<WebsiteStatus>('website'), request<{ assets: MediaAsset[] }>('media')])
+    const website = await request<WebsiteStatus>('website')
     if (!active.value) return
-    media.value = library.assets.filter(asset => asset.mediaType === 'image/png')
+    if (cached && dirty.value) {
+      if (version.value !== website.version) error.value = 'Đã có bản mới. Sao chép phần đang sửa trước khi tải lại.'
+      return
+    }
     setStatus(website)
   } catch (cause) {
-    if (active.value) error.value = adminError(cause)
+    if (!active.value) return
+    if ((cause as { statusCode?: number }).statusCode === 403) saved.value = ''
+    error.value = adminError(cause)
   } finally {
+    refreshing.value = false
     loading.value = false
   }
 }
 
 async function save(publish = false) {
-  if (busy.value || !active.value || (publish && dirty.value)) return
+  if (busy.value || refreshing.value || !active.value || (publish && dirty.value)) return
   error.value = ''
   notice.value = ''
   if (publish && !confirm('Xuất bản cài đặt website và menu đã lưu?')) return
@@ -118,7 +144,10 @@ function move(index: number, step: -1 | 1) {
   }
 }
 
-onMounted(() => load())
+onMounted(() => {
+  void load()
+  void loadMedia()
+})
 </script>
 
 <template>
@@ -126,7 +155,7 @@ onMounted(() => load())
     <h1 class="admin-heading">Website và menu</h1>
     <NuxtLink to="/admin/guide#website" class="site-text-link inline-flex min-h-11 items-center">Hướng dẫn cài đặt website</NuxtLink>
     <p v-if="!active && !loading" role="status">Cần phiên site admin còn hiệu lực. <NuxtLink to="/admin/login" class="site-text-link">Đăng nhập</NuxtLink></p>
-    <p v-if="loading" role="status">Đang tải cài đặt…</p>
+    <AdminSkeleton v-if="loading" />
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <button v-if="active && !loading && !saved" type="button" class="admin-button" @click="load">Tải lại</button>
@@ -144,17 +173,24 @@ onMounted(() => load())
             <label>Thông tin liên hệ đã duyệt <input v-model.trim="form.contact_text" maxlength="500"></label>
             <label>URL liên hệ HTTPS <input v-model.trim="form.contact_url" type="url" maxlength="2048" inputmode="url"></label>
             <label>Logo PNG
-              <select v-model="form.logo_key">
+              <select v-model="form.logo_key" :disabled="mediaLoading || !!mediaError">
+                <option v-if="missingImage(form.logo_key)" :value="form.logo_key" disabled>Giữ ảnh hiện tại</option>
                 <option value="">Dùng biểu tượng mặc định</option>
                 <option v-for="asset in media" :key="asset.key" :value="asset.key">{{ asset.label }}{{ asset.published ? '' : ' (riêng tư)' }}</option>
               </select>
             </label>
             <label>Ảnh banner PNG
-              <select v-model="form.banner_key">
+              <select v-model="form.banner_key" :disabled="mediaLoading || !!mediaError">
+                <option v-if="missingImage(form.banner_key)" :value="form.banner_key" disabled>Giữ ảnh hiện tại</option>
                 <option value="">Không dùng ảnh banner</option>
                 <option v-for="asset in media" :key="asset.key" :value="asset.key">{{ asset.label }}{{ asset.published ? '' : ' (riêng tư)' }}</option>
               </select>
             </label>
+          </div>
+          <p v-if="mediaLoading" class="text-sm" aria-live="polite">Đang cập nhật danh sách ảnh…</p>
+          <div v-if="mediaError">
+            <p role="alert">Chưa tải được ảnh. {{ mediaError }}</p>
+            <button class="admin-button" type="button" @click="loadMedia">Thử tải lại ảnh</button>
           </div>
           <NuxtLink to="/admin/media" class="site-text-link inline-flex min-h-11 items-center">Quản lý ảnh trong thư viện</NuxtLink>
         </section>
@@ -189,9 +225,9 @@ onMounted(() => load())
         </section>
 
         <div class="flex flex-wrap gap-2">
-          <button type="submit" class="admin-button" :disabled="busy">Lưu bản nháp cài đặt</button>
-          <button type="button" class="admin-button" :disabled="busy || dirty || !form.name" @click="save(true)">Xuất bản cài đặt</button>
-          <button type="button" class="admin-button" :disabled="busy" @click="load">Tải lại bản đã lưu</button>
+          <button type="submit" class="admin-button" :disabled="busy || refreshing">Lưu bản nháp cài đặt</button>
+          <button type="button" class="admin-button" :disabled="busy || refreshing || dirty || !form.name" @click="save(true)">Xuất bản cài đặt</button>
+          <button type="button" class="admin-button" :disabled="busy || refreshing" @click="load">Tải lại bản đã lưu</button>
         </div>
         <p>{{ published ? 'Website đang dùng cài đặt đã xuất bản.' : 'Website đang dùng cấu hình mặc định.' }}</p>
         <p v-if="dirty">Có thay đổi chưa lưu.</p>
