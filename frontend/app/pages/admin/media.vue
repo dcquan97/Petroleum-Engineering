@@ -12,6 +12,7 @@ const picker = useTemplateRef<HTMLInputElement>('picker')
 const label = ref('')
 const error = ref('')
 const notice = ref('')
+useAdminFeedback(error, notice)
 const busy = ref(false)
 const loading = ref(true)
 const publisher = computed(() => canPublish(identity.value?.role))
@@ -31,7 +32,7 @@ async function run(action: () => Promise<void>) {
   }
 }
 
-function load() {
+function load(manual = false) {
   const previous = peek<{ assets: MediaAsset[] }>('media')
   if (previous) {
     assets.value = previous.assets
@@ -40,6 +41,7 @@ function load() {
   return run(async () => {
     try {
       assets.value = (await request<{ assets: MediaAsset[] }>('media')).assets
+      if (manual) notice.value = 'Đã tải lại thư viện.'
     } catch (cause) {
       assets.value = []
       throw cause
@@ -86,8 +88,8 @@ onMounted(() => load())
   <section class="space-y-5">
     <h1 class="admin-heading">Thư viện tệp</h1>
     <NuxtLink to="/admin/guide#thu-vien" class="site-text-link inline-flex min-h-11 items-center">Hướng dẫn thư viện và quyền công khai</NuxtLink>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="notice" role="status">{{ notice }}</p>
+    <p v-if="error">{{ error }}</p>
+    <p v-if="notice">{{ notice }}</p>
     <form class="admin-panel admin-form max-w-3xl" @submit.prevent="upload">
       <h2 class="text-xl font-semibold">Tải tệp riêng tư</h2>
       <label>Nhãn tệp <input v-model.trim="label" maxlength="100" required></label>
@@ -95,7 +97,7 @@ onMounted(() => load())
       <p>Tối đa 2 MiB. JPEG/WebP tĩnh chuyển thành PNG, cạnh dài tối đa 800 px. PNG gốc chỉ nhận dạng không interlace. PDF chỉ tải xuống trong quản trị.</p>
       <button type="submit" class="admin-button" :disabled="busy">Tải lên</button>
     </form>
-    <button type="button" class="admin-button" :disabled="busy" @click="load">Tải lại thư viện</button>
+    <button type="button" class="admin-button" :disabled="busy" @click="load(true)">Tải lại thư viện</button>
     <AdminSkeleton v-if="loading" />
     <p v-else-if="!error && !assets.length">Chưa có tệp.</p>
     <ul class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

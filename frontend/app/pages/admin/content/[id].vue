@@ -52,6 +52,8 @@ const loading = ref(!creating)
 const error = ref('')
 const conflict = ref(false)
 const notice = ref('')
+useAdminFeedback(error, notice)
+const { show: showToast, toast } = useAdminToast()
 const initialDocument = JSON.stringify(rich.value)
 const initialKind = kind.value
 const saving = ref(false)
@@ -227,6 +229,7 @@ function load() {
   return run(async () => {
     try {
       setItem((await request<{ item: Item }>(endpoint)).item)
+      if (!toast.value) showToast('Đã mở nội dung.')
     } finally {
       loading.value = false
     }
@@ -250,6 +253,7 @@ function save() {
     }
     if (creating) {
       const data = await request<{ item: Item }>('content', 'POST', { item: { ...fields, kind: kind.value, slug: slug.value } })
+      showToast('Đã tạo bản nháp.')
       savedTarget.value = `/admin/content/${data.item.id}`
       await navigateTo({ path: savedTarget.value, query: listLocation.value.query }, { replace: true })
     } else if (item.value) {
@@ -278,6 +282,7 @@ function archive() {
   if (!item.value || !confirm('Xóa bản nháp khỏi danh sách?')) return
   return run(async () => {
     await request(endpoint, 'DELETE', { version: item.value?.version })
+    showToast('Đã xóa bản nháp khỏi danh sách.')
     savedTarget.value = listLocation.value.path
     await navigateTo(listLocation.value, { replace: true })
   })
@@ -286,12 +291,14 @@ function archive() {
 function showPreview() {
   return run(async () => {
     preview.value = (await request<{ item: Item }>(`${endpoint}/preview`)).item
+    notice.value = 'Đã tải bản xem trước.'
   })
 }
 
 function showRevisions() {
   return run(async () => {
     revisions.value = (await request<{ revisions: Revision[] }>(`${endpoint}/revisions`)).revisions
+    notice.value = 'Đã tải lịch sử phiên bản.'
   })
 }
 
@@ -333,9 +340,9 @@ onMounted(() => { if (!creating) void load() })
     </div>
     <NuxtLink v-if="academicKind" to="/admin/guide#hoc-thuat" class="site-text-link">Hướng dẫn duyệt minh chứng</NuxtLink>
     <NuxtLink v-else to="/admin/guide#ban-nhap" class="site-text-link">Hướng dẫn biên tập</NuxtLink>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="error">{{ error }}</p>
     <button v-if="conflict" class="admin-button" type="button" :disabled="working" @click="reloadConflictedDraft">Tải bản mới nhất</button>
-    <p v-if="notice" role="status">{{ notice }}</p>
+    <p v-if="notice">{{ notice }}</p>
     <p v-if="loading" role="status">Đang tải…</p>
     <button v-else-if="!creating && !item" class="admin-button" type="button" @click="load">Tải lại</button>
 

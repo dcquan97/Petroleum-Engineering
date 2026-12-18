@@ -3,10 +3,18 @@ import { visualEditorLogoutEvent } from '~/composables/useVisualEditor'
 
 const { identity, generation, request, refresh, listenForSessionChanges } = useAdminApi()
 const route = useRoute()
+const { dismiss, show } = useAdminToast()
 // Nuxt delays useRoute until the next page mounts. The login slot must mount first.
 const { currentRoute } = useRouter()
 const academic = computed(() => route.query.scope === 'academic')
 const error = ref('')
+function showInvalidField(event: Event) {
+  if (!identity.value) return
+  const field = event.target
+  if (field instanceof HTMLElement && field === field.closest('form')?.querySelector(':invalid:not(fieldset)')) {
+    show('Kiểm tra ô được đánh dấu trước khi lưu.', 'error')
+  }
+}
 const loggingOut = ref(false)
 const theme = useSiteTheme()
 useHead({ htmlAttrs: { lang: 'vi' } })
@@ -35,6 +43,7 @@ function escapeMenu() {
   toggle.value?.focus()
 }
 watch(identity, (user) => {
+  if (!user) dismiss()
   if (!user && !loggingOut.value && route.path !== '/admin/login') void navigateTo('/admin/login', { replace: true })
 })
 const main = useTemplateRef<HTMLElement>('adminMain')
@@ -113,7 +122,8 @@ async function logout() {
       </nav>
       <small>{{ identity.site.name }} · {{ identity.role }}</small>
     </aside>
-    <main id="admin-main" ref="adminMain" tabindex="-1" class="admin-main">
+    <AdminToast v-if="identity" />
+    <main id="admin-main" ref="adminMain" tabindex="-1" class="admin-main" @invalid.capture="showInvalidField">
       <div class="admin-context">
         <NuxtLink v-if="!identity" to="/" class="site-text-link">Petroleum Engineering</NuxtLink>
         <p v-else class="admin-mobile-context">{{ identity.site.name }} · {{ identity.role }}</p>

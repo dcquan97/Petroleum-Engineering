@@ -26,6 +26,7 @@ const working = ref(false)
 const archived = ref(false)
 const error = ref('')
 const notice = ref('')
+useAdminFeedback(error, notice)
 const mode = ref<'draft' | 'published'>('draft')
 const fingerprint = () => JSON.stringify([form.value, layout.value])
 const dirty = computed(() => !!saved.value && fingerprint() !== saved.value)
@@ -110,8 +111,12 @@ function workflow(action: string, prompt: string) {
       : action === 'unpublish' ? 'Đã gỡ xuất bản.' : 'Đã khôi phục vào bản nháp.'
     if (action === 'publish' || action === 'unpublish') {
       snapshot.value = undefined
-      const data = await request<FixedPageResponse>(fixedEndpoint)
-      if (active.value) snapshot.value = pagePreview(slug, data)
+      try {
+        const data = await request<FixedPageResponse>(fixedEndpoint)
+        if (active.value) snapshot.value = pagePreview(slug, data)
+      } catch {
+        if (active.value) error.value = 'Đã lưu thay đổi công khai, nhưng chưa tải lại được khung xem trước. Hãy tải lại trang để kiểm tra.'
+      }
     }
   })
 }
@@ -121,7 +126,10 @@ function loadRevisions() {
   if (!id) return
   return run(async () => {
     const response = await request<{ revisions: Revision[] }>(`content/${id}/revisions`)
-    if (active.value) revisions.value = response.revisions
+    if (active.value) {
+      revisions.value = response.revisions
+      notice.value = 'Đã tải lịch sử phiên bản.'
+    }
   })
 }
 
@@ -141,8 +149,8 @@ onMounted(load)
     <p>{{ publicPaths[slug] }}</p>
     <p v-if="!active" role="status">Cần phiên còn hiệu lực. <NuxtLink to="/admin/login" class="site-text-link">Đăng nhập</NuxtLink></p>
     <template v-else>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <p v-if="notice" role="status">{{ notice }}</p>
+      <p v-if="error">{{ error }}</p>
+      <p v-if="notice">{{ notice }}</p>
       <p v-if="working" role="status">Đang xử lý…</p>
       <button v-if="!working && !saved" type="button" class="admin-button" @click="load">Thử lại</button>
       <div v-if="archived" class="admin-panel space-y-3">

@@ -13,6 +13,7 @@ const kinds: readonly ItemKind[] = academic ? academicKinds : ['post', 'page']
 const list = ref<ItemList>()
 const busy = ref(true)
 const error = ref('')
+useAdminFeedback(error)
 const size = 50
 let ticket = 0
 let timer: ReturnType<typeof setTimeout>
@@ -112,7 +113,7 @@ onBeforeUnmount(() => {
     </div>
     <AdminSkeleton v-if="busy && !list" />
     <div v-else-if="error">
-      <p role="alert">{{ error }}</p>
+      <p>{{ error }}</p>
       <button type="button" class="admin-button mt-3" @click="load">Tải lại</button>
     </div>
     <div v-else-if="!list?.items.length" class="admin-panel" role="status">

@@ -11,6 +11,7 @@ const statuses = ref<Partial<Record<PublicPage, 'draft' | 'published' | 'archive
 const statusLabels = { draft: 'Bản nháp', published: 'Đã xuất bản', archived: 'Đã lưu trữ' }
 const loading = ref(true)
 const error = ref('')
+useAdminFeedback(error)
 let mounted = false
 
 function label(slug: PublicPage) {
@@ -47,7 +48,7 @@ onBeforeUnmount(() => { mounted = false })
     <AdminSkeleton v-if="loading" />
     <p v-else-if="!identity">Phiên đã hết hạn. <NuxtLink to="/admin/login">Đăng nhập</NuxtLink></p>
     <div v-else-if="error" class="space-y-2">
-      <p role="alert">{{ error }}</p>
+      <p>{{ error }}</p>
       <button type="button" class="admin-button" @click="load">Thử lại</button>
     </div>
     <ul v-else class="site-grid">

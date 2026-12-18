@@ -22,6 +22,7 @@ const missingImage = (key: string) => key && !media.value.some(asset => asset.ke
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
+useAdminFeedback(error, notice)
 const published = ref(false)
 const publishedSettings = ref<WebsiteDraft | null>(null)
 const dirty = computed(() => !!saved.value && JSON.stringify(form.value) !== saved.value)
@@ -156,8 +157,8 @@ onMounted(() => {
     <NuxtLink to="/admin/guide#website" class="site-text-link inline-flex min-h-11 items-center">Hướng dẫn cài đặt website</NuxtLink>
     <p v-if="!active && !loading" role="status">Cần phiên site admin còn hiệu lực. <NuxtLink to="/admin/login" class="site-text-link">Đăng nhập</NuxtLink></p>
     <AdminSkeleton v-if="loading" />
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="notice" role="status">{{ notice }}</p>
+    <p v-if="error">{{ error }}</p>
+    <p v-if="notice">{{ notice }}</p>
     <button v-if="active && !loading && !saved" type="button" class="admin-button" @click="load">Tải lại</button>
     <div v-if="active && !loading && saved" class="visual-workspace">
       <form class="admin-form" @submit.prevent="save()">
