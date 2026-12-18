@@ -119,3 +119,29 @@ test('only News is enabled on armed staging when the general CMS flag is off', (
   const standard = { ...config, stagingEnabled: false }
   assert.equal(applyCmsNewsPolicy({ mode: 'standard' }, standard), standard)
 })
+
+test('self-hosted release is explicitly opted in and pinned to only the Petroleum staging origins', () => {
+  const enable = { CMS_SELFHOST_STAGING: 'true' }
+  const stage = {
+    mode: 'staging',
+    siteOrigin: 'https://petroleum-staging.xtremepc.vn',
+    apiOrigin: 'https://petroleum-api-staging.xtremepc.vn',
+  }
+  const build = resolveCmsBuild(enable)
+  assert.deepEqual(build, stage)
+  for (const changes of [
+    { CMS_SELFHOST_STAGING: 'false' }, { NETLIFY: 'true' }, { BRANCH: 'main' },
+    { CONTEXT: 'production' }, { CMS_STAGING_CANDIDATE: 'true' }, { CMS_STAGING_OPT_IN: 'true' },
+    { CMS_STAGING_SITE_ORIGIN: stage.siteOrigin }, { CMS_STAGING_API_ORIGIN: stage.apiOrigin },
+    { CMS_FRONTEND_PREVIEW: 'true' },
+  ]) assert.deepEqual(resolveCmsBuild({ ...enable, ...changes }), { mode: 'preview' })
+
+  const config = { ...runtime, adminOrigin: stage.siteOrigin, apiUpstream: stage.apiOrigin,
+    public: { ...runtime.public, siteOrigin: stage.siteOrigin } }
+  assert.equal(applyCmsBuildPolicy(build, config).adminEnabled, true)
+  assert.equal(applyCmsBuildPolicy(build, config).public.indexingBlocked, true)
+  assert.equal(applyCmsBuildPolicy(build, { ...config, adminEnabled: false }).adminEnabled, false)
+  for (const origin of ['https://petroleum-engineering.netlify.app', stage.siteOrigin + '/',
+    'https://sub.petroleum-staging.xtremepc.vn', 'http://petroleum-staging.xtremepc.vn', ''])
+    assert.equal(applyCmsBuildPolicy(build, { ...config, adminOrigin: origin }).adminEnabled, false)
+})

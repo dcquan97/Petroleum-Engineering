@@ -1,6 +1,11 @@
 import { isFrontendPreviewBuild } from './preview.ts'
 
 export const stagingBranch = 'staging/netlify-cms-v1'
+const selfHostedStaging = {
+  mode: 'staging',
+  siteOrigin: 'https://petroleum-staging.xtremepc.vn',
+  apiOrigin: 'https://petroleum-api-staging.xtremepc.vn',
+} as const
 
 type Environment = Readonly<Record<string, string | undefined>>
 export type CmsBuild =
@@ -19,6 +24,18 @@ function canonicalHttpsOrigin(value: string | undefined): string | undefined {
 }
 
 export function resolveCmsBuild(env: Environment): CmsBuild {
+  // A dedicated local release must not inherit CI/Netlify selectors. The
+  // exact staging origins are embedded in the built artifact, not supplied by
+  // the deploy command or learned from arbitrary forwarded headers.
+  if (env.CMS_SELFHOST_STAGING !== undefined) {
+    if (env.CMS_SELFHOST_STAGING !== 'true' || env.NETLIFY !== undefined
+      || env.BRANCH !== undefined || env.CONTEXT !== undefined
+      || env.CMS_STAGING_CANDIDATE !== undefined || env.CMS_STAGING_OPT_IN !== undefined
+      || env.CMS_STAGING_SITE_ORIGIN !== undefined || env.CMS_STAGING_API_ORIGIN !== undefined
+      || ![undefined, 'false'].includes(env.CMS_FRONTEND_PREVIEW)) return { mode: 'preview' }
+    return selfHostedStaging
+  }
+
   const stagingRequested = env.BRANCH === stagingBranch || env.CMS_STAGING_CANDIDATE !== undefined
     || env.CMS_STAGING_OPT_IN !== undefined
   if (!stagingRequested) return { mode: isFrontendPreviewBuild(env) ? 'preview' : 'standard' }

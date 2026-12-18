@@ -1,7 +1,7 @@
 export const messages = {
   en: {
     university: 'The University of Danang – University of Science and Technology',
-    faculty: 'Faculty of Chemical Engineering',
+    faculty: 'Faculty of Chemistry, Environment, and Life Sciences',
     siteName: 'Petroleum Engineering',
     home: 'Home',
     contact: 'Contact',

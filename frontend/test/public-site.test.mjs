@@ -180,3 +180,9 @@ test('Data & impact separates dated evidence from programme-wide indicators', ()
   assert.match(section, /does not establish renewal or current accreditation/)
   assert.match(section, /aria-label="Reviewed impact indicators"/)
 })
+
+test('header uses the current DUT faculty name without changing programme branding', () => {
+  const text = readFileSync(new URL('../app/utils/messages.ts', import.meta.url), 'utf8')
+  assert.match(text, /faculty: 'Faculty of Chemistry, Environment, and Life Sciences'/)
+  assert.match(text, /siteName: 'Petroleum Engineering'/)
+})

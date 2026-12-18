@@ -117,6 +117,7 @@ watch([() => props.activePath, rows], () => {
         </button>
       </div>
       <nav v-if="rows.length" :id="navId" ref="navigation" aria-label="Main navigation" class="site-primary-nav" :class="{ 'is-open': open }">
+        <p class="site-menu-faculty">{{ copy.faculty }}</p>
         <ul v-for="row in rows" :key="row.kind" :class="'nav-' + row.kind">
           <li v-for="(link, index) in row.links" :key="`${link.target}:${index}`">
             <PublicLink :preview="preview" :to="link.target" :external="!isInternalTarget(link.target)"

@@ -5,11 +5,21 @@ definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 useSeoMeta({ title: 'Hướng dẫn sử dụng' })
 const { identity } = useAdminApi()
 const publishing = computed(() => canPublish(identity.value?.role))
+const singleSite = useRuntimeConfig().public.adminSingleSite
 </script>
 
 <template>
   <article class="max-w-3xl space-y-5">
     <h1 class="admin-heading">Hướng dẫn sử dụng</h1>
+    <section class="admin-panel" aria-labelledby="bat-dau-tin-tuc">
+      <h2 id="bat-dau-tin-tuc" class="text-xl font-semibold">Bắt đầu: đăng một tin bằng tiếng Anh</h2>
+      <ol class="list-decimal space-y-2 pl-5">
+        <li>Chọn <NuxtLink to="/admin/content/new" class="site-text-link">Viết bài</NuxtLink>. Chuẩn bị tiêu đề, tóm tắt, ngày diễn ra và đường dẫn tới nguồn của Khoa hoặc Trường.</li>
+        <li>Chọn ảnh được phép sử dụng, thêm mô tả ảnh bằng tiếng Anh, rồi <strong>Lưu bản nháp</strong>. Soát tên riêng, đường dẫn và bố cục ở khung điện thoại trước khi gửi người phụ trách.</li>
+        <li v-if="publishing">Khi nội dung và ảnh đã được duyệt, xuất bản ảnh được phép công khai rồi xuất bản bài. Mở mục Tin tức ở cửa sổ chưa đăng nhập để xác nhận bài và ảnh hiện đúng.</li>
+        <li v-else>Gửi người có quyền xuất bản kiểm tra bản nháp và ảnh. Lưu bản nháp không đưa bài lên website.</li>
+      </ol>
+    </section>
     <nav aria-label="Mục lục hướng dẫn" class="flex flex-wrap gap-4">
       <a href="#phien" class="site-text-link inline-flex min-h-11 items-center">Đăng nhập và đăng xuất</a>
       <a href="#quan-ly-trang" class="site-text-link inline-flex min-h-11 items-center">Quản lý trang</a>
@@ -24,7 +34,8 @@ const publishing = computed(() => canPublish(identity.value?.role))
     <section id="phien" class="admin-panel">
       <h2 class="text-xl font-semibold">Đăng nhập và đăng xuất</h2>
       <ol class="list-decimal space-y-2 pl-5">
-        <li>Ở màn hình Đăng nhập, điền mã site, email và mật khẩu được cấp.</li>
+        <li v-if="singleSite">Ở màn hình Đăng nhập, điền email và mật khẩu được cấp. Không cần nhập mã site.</li>
+        <li v-else>Ở màn hình Đăng nhập, điền mã site, email và mật khẩu được cấp.</li>
         <li>Sau khi đăng nhập, kiểm tra site đang làm việc ngay dưới thanh điều hướng.</li>
         <li>Khi kết thúc, chọn <strong>Đăng xuất</strong> trên thanh điều hướng.</li>
       </ol>

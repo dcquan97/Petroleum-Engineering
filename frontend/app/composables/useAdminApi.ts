@@ -165,9 +165,13 @@ export function useAdminApi() {
       }
       return result as T
     } catch (error) {
-      if (started === generation.value && (error as { statusCode?: number }).statusCode === 403) invalidate(true)
+      const status = (error as { statusCode?: number }).statusCode
+      if (started === generation.value && status === 403) invalidate(true)
+      // Invalid credentials for an anonymous login are not a lost session.
+      // Resetting its generation remounts the form and erases the error.
+      const anonymousSignIn = path === 'session' && method === 'POST' && !identity.value
       if (started === generation.value && ((path === 'session' && method === 'GET')
-        || (error as { statusCode?: number }).statusCode === 401)) clearSession()
+        || (status === 401 && !anonymousSignIn))) clearSession()
       throw error
     }
   }

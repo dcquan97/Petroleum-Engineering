@@ -3,6 +3,9 @@ import { resolveCmsBuild } from './shared/staging.ts'
 
 const cmsBuild = resolveCmsBuild(process.env)
 const frontendPreview = cmsBuild.mode === 'preview'
+const singleSiteLogin = process.env.CMS_SELFHOST_STAGING === 'true'
+  && cmsBuild.mode === 'staging'
+  && cmsBuild.siteOrigin === 'https://petroleum-staging.xtremepc.vn'
 const adminHeaders = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow' }
 const adminPageRules = frontendPreview
   ? { headers: adminHeaders, redirect: { to: '/', statusCode: 302 as const } }
@@ -29,13 +32,14 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     frontendPreview,
+    adminFixedSite: singleSiteLogin ? 'petroleum-staging' : '',
     stagingEnabled: false,
     apiUpstream: '',
     adminEnabled: false,
     adminPreviewBlocked: frontendPreview,
     adminOrigin: '',
     publicContentEnabled: false,
-    public: { siteOrigin: cmsBuild.mode === 'staging' ? cmsBuild.siteOrigin : '', allowIndexing: false, indexingBlocked: cmsBuild.mode !== 'standard' },
+    public: { adminSingleSite: singleSiteLogin, siteOrigin: cmsBuild.mode === 'staging' ? cmsBuild.siteOrigin : '', allowIndexing: false, indexingBlocked: cmsBuild.mode !== 'standard' },
     // Set only for the private Compose network or local development.
     apiAllowInsecureHttp: false,
   },

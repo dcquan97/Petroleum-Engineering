@@ -2,16 +2,19 @@
 definePageMeta({ layout: 'admin', middleware: 'admin-guest' })
 useSeoMeta({ title: 'Đăng nhập' })
 const { request } = useAdminApi()
+const singleSite = useRuntimeConfig().public.adminSingleSite
 const form = reactive({ site: '', email: '', password: '' })
 const busy = ref(false)
 const reveal = ref(false)
 const error = ref('')
 
 async function login() {
+  if (busy.value) return
   busy.value = true
   error.value = ''
   try {
-    await request('session', 'POST', { ...form })
+    const credentials = { email: form.email, password: form.password }
+    await request('session', 'POST', singleSite ? credentials : { ...credentials, site: form.site })
     await navigateTo('/admin/content', { replace: true })
   } catch (cause) {
     error.value = adminError(cause)
@@ -32,8 +35,10 @@ async function login() {
     <h1 class="admin-heading">Đăng nhập</h1>
     <p>Quản trị website Kỹ thuật Dầu khí</p>
     <form class="admin-form" @submit.prevent="login">
-      <label>Mã site <input v-model.trim="form.site" aria-describedby="site-hint" required maxlength="100" autocapitalize="none" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
-      <small id="site-hint">Mã site là mã website do quản trị viên cấp cho đơn vị của anh/chị.</small>
+      <template v-if="!singleSite">
+        <label>Mã site <input v-model.trim="form.site" aria-describedby="site-hint" required maxlength="100" autocapitalize="none" pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+        <small id="site-hint">Mã site là mã website do quản trị viên cấp cho đơn vị của anh/chị.</small>
+      </template>
       <label>Email <input v-model.trim="form.email" type="email" required maxlength="254" autocomplete="username"></label>
       <div>
         <label for="admin-password">Mật khẩu</label>
@@ -43,6 +48,7 @@ async function login() {
         </div>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
+      <p v-else-if="busy" class="sr-only" role="status">Đang kiểm tra thông tin đăng nhập…</p>
       <button class="admin-button" type="submit" :disabled="busy">{{ busy ? 'Đang đăng nhập…' : 'Đăng nhập' }}</button>
     </form>
   </section>

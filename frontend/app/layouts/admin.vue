@@ -124,7 +124,10 @@ async function logout() {
         </label>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
-      <slot v-if="identity || currentRoute.path === '/admin/login'" :key="generation" />
+      <!-- The guest form owns its submit feedback; only authenticated content
+           should remount when the session generation changes. -->
+      <slot v-if="currentRoute.path === '/admin/login'" key="admin-sign-in" />
+      <slot v-else-if="identity" :key="generation" />
     </main>
   </div>
 </template>

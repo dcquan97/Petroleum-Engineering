@@ -128,7 +128,7 @@
 .site-action { background: var(--pe-orange); border-color: var(--pe-orange); color: #1a0f00; }
 .site-teal-action { background: var(--pe-teal); border-color: var(--pe-teal); color: #021b1e; }
 :is(.site-action,.site-secondary-action,.site-teal-action):hover { text-decoration: underline; }
-.site-menu-toggle, .site-mobile-cta { display: none; }
+.site-menu-toggle, .site-mobile-cta, .site-menu-faculty { display: none; }
 @container public-site (width < 980px) {
   .site-header > .site-container { display: block; }
   .site-header-row { max-width: none; }
@@ -258,12 +258,16 @@
 .dashboard-chart .chart-bar { align-self: end; background: var(--pe-teal); width: 72%; margin-inline: auto; border-radius: 3px 3px 0 0; }
 
 @container public-site (max-width: 760px) {
-  .site-header-row { padding-block: 8px; gap: 10px; }
-  .site-brand { gap: 9px; }
-  .brand-image { width: 46px; height: 46px; }
-  .brand-text { padding-inline-start: 9px; }
-  .brand-faculty { font-size: .75rem; }
-  .brand-programme { font-size: clamp(1rem, 4.5cqw, 1.25rem); }
+  .site-header-row { padding-block: 7px; gap: 10px; }
+  .site-brand { flex: 1 1 auto; gap: 8px; }
+  .brand-image { width: 40px; height: 40px; }
+  .brand-text { padding-inline-start: 8px; }
+  .brand-faculty { @apply sr-only; }
+  .brand-programme { font-size: clamp(1rem, 4.25cqw, 1.2rem); overflow-wrap: anywhere; }
+  .site-menu-faculty {
+    display: block; padding: 10px 12px; border-bottom: 1px solid var(--pe-line);
+    color: var(--pe-muted); font-size: 13px; line-height: 1.4; font-weight: 600;
+  }
   .site-partner { display: none; }
   .site-topbar-inner { position: relative; justify-content: space-between; }
   .site-university { flex-basis: 100%; text-align: center; font-size: 12px; }

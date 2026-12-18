@@ -9,16 +9,23 @@ import { readBytes, readJson, upstreamOptions, upstreamOrigin } from '../../../u
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'cache-control', 'private, no-store')
   setResponseHeader(event, 'x-robots-tag', 'noindex, nofollow')
-  const config = cmsRuntime(useRuntimeConfig(event))
+  // Handle expected admin rejections here so Nitro's default error handler
+  // cannot replace the strict no-store header with the weaker no-cache.
+  function reject(status: number, error = 'request_rejected') {
+    setResponseStatus(event, status)
+    return { error }
+  }
+  const runtime = useRuntimeConfig(event)
+  const config = cmsRuntime(runtime)
   const origin = siteSeo(config.adminOrigin, false).origin
   const upstream = upstreamOptions(config).origin
   if (!upstream || String(config.adminEnabled) !== 'true' || String(config.adminPreviewBlocked) === 'true' || !origin) {
-    throw createError({ statusCode: 503, statusMessage: 'Administration unavailable' })
+    return reject(503, 'administration_unavailable')
   }
 
   const method = event.method.toUpperCase()
   const path = adminPath(getRouterParam(event, 'path') ?? '', method)
-  if (!path) throw createError({ statusCode: 404 })
+  if (!path) return reject(404)
   const headers = new Headers()
   for (const name of ['origin', 'sec-fetch-site', 'content-type', 'x-csrf-token']) {
     const value = getRequestHeader(event, name)
@@ -26,7 +33,7 @@ export default defineEventHandler(async (event) => {
   }
   const upload = method === 'POST' && path === '/api/v1/admin/media'
   const download = method === 'GET' && path.endsWith('/file')
-  if (!allowedAdminRequest(origin, method, headers, upload)) throw createError({ statusCode: 403 })
+  if (!allowedAdminRequest(origin, method, headers, upload)) return reject(403)
 
   const cookies = adminCookieHeader(name => getCookie(event, name))
   if (cookies) headers.set('cookie', cookies)
@@ -35,31 +42,50 @@ export default defineEventHandler(async (event) => {
   if (upload) {
     const encoding = getRequestHeader(event, 'content-encoding')
     if ((encoding && encoding.toLowerCase() !== 'identity') || getRequestHeader(event, 'transfer-encoding')) {
-      throw createError({ statusCode: 400 })
+      return reject(400)
     }
     if (!cookies.includes('__Host-cms-session=') || getCookie(event, '__Host-cms-csrf') !== headers.get('x-csrf-token')) {
-      throw createError({ statusCode: 403 })
+      return reject(403)
     }
     const length = getRequestHeader(event, 'content-length')
     expectedBytes = uploadLength(length)
-    if (!expectedBytes) throw createError({ statusCode: Number(length) > mediaLimit ? 413 : 400 })
+    if (!expectedBytes) return reject(Number(length) > mediaLimit ? 413 : 400)
     const label = getRequestHeader(event, 'x-media-label')
-    if (!label || label.length > 1200 || !/^[A-Za-z0-9%_.!~*'()-]+$/.test(label)) throw createError({ statusCode: 400 })
+    if (!label || label.length > 1200 || !/^[A-Za-z0-9%_.!~*'()-]+$/.test(label)) return reject(400)
     headers.set('x-media-label', label)
   }
 
   let body: string | Uint8Array<ArrayBuffer> | undefined
   if (method !== 'GET') {
     const maximum = upload ? mediaLimit : 150_000
-    if (Number(getRequestHeader(event, 'content-length')) > maximum) throw createError({ statusCode: 413 })
+    if (Number(getRequestHeader(event, 'content-length')) > maximum) return reject(413)
     const raw = await readRawBody(event, false)
-    if (!raw?.byteLength || raw.byteLength > maximum) throw createError({ statusCode: raw?.byteLength ? 413 : 400 })
-    if (upload && raw.byteLength !== expectedBytes) throw createError({ statusCode: 400 })
+    if (!raw?.byteLength || raw.byteLength > maximum) return reject(raw?.byteLength ? 413 : 400)
+    if (upload && raw.byteLength !== expectedBytes) return reject(400)
     body = upload ? new Uint8Array(raw) : raw.toString('utf8')
+    // The single-site deployment chooses the tenant on the server. Old clients
+    // may still supply the same slug, but cannot select a different tenant.
+    if (method === 'POST' && path === '/api/v1/admin/session' && runtime.public.adminSingleSite) {
+      if (runtime.adminFixedSite !== 'petroleum-staging' || origin !== 'https://petroleum-staging.xtremepc.vn') {
+        return reject(503, 'administration_unavailable')
+      }
+      if (headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json') return reject(400)
+      let credentials: Record<string, unknown>
+      try {
+        credentials = JSON.parse(raw.toString('utf8'))
+      } catch {
+        return reject(400)
+      }
+      if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)
+        || typeof credentials.email !== 'string' || typeof credentials.password !== 'string'
+        || (Object.hasOwn(credentials, 'site') && credentials.site !== runtime.adminFixedSite)) return reject(400)
+      body = JSON.stringify({ email: credentials.email, password: credentials.password, site: runtime.adminFixedSite })
+    }
+
   }
 
   const filter = getRequestHeader(event, 'x-cms-filter')
-  if (filter && filter.length > 2400) throw createError({ statusCode: 400 })
+  if (filter && filter.length > 2400) return reject(400)
   try {
     const url = new URL(path, upstreamOrigin(upstream, false))
     if (method === 'GET' && path === '/api/v1/admin/content') {
@@ -103,6 +129,6 @@ export default defineEventHandler(async (event) => {
     }
     return result
   } catch {
-    throw createError({ statusCode: 503, statusMessage: 'Administration unavailable' })
+    return reject(503, 'administration_unavailable')
   }
 })

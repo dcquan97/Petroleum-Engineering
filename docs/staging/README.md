@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử, không dùng để deploy.** Staging đã chuyển sang server riêng và không dùng Netlify. Xem [địa chỉ vận hành hiện tại](../../README.md).
+
 # Ứng viên tích hợp Netlify CMS staging
 
 Dành cho nhánh `staging/netlify-cms-v1` và một site Netlify riêng có kiểm soát truy cập. Chỉ dùng fixture. Cấu hình nguồn chưa được build/deploy trên Netlify và Compose chưa chạy.
