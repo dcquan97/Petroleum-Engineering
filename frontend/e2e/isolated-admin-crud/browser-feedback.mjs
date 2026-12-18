@@ -13,7 +13,7 @@ const entry = resolve(process.argv[2])
 const playwright = await import(pathToFileURL(process.env.QA_PLAYWRIGHT).href)
 const cert = readFileSync(process.env.QA_TLS_CERT)
 const key = readFileSync(process.env.QA_TLS_KEY)
-const port = 33219
+const port = Number(process.env.QA_GUIDE_PORT || 33227)
 const local = 'http://127.0.0.1:' + port
 const env = {
   PATH: process.env.PATH, NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port),
@@ -176,6 +176,23 @@ try {
   await reopened.close()
   const images = process.env.QA_SCREENSHOT_DIR
   const take = async name => { if (images) await page.screenshot({ path: resolve(images, name + '.png') }) }
+  // Real rendered controls only: capture the content bounds, never the height
+  // of a stretched grid cell. This keeps labels legible in the handbook.
+  async function region(name, first, last) {
+    if (!images) return
+    const prior=page.viewportSize()
+    for (const [suffix,width] of [['',700],['-mobile',390]]) {
+    await page.setViewportSize({width,height:960})
+    await first.scrollIntoViewIfNeeded()
+    const a=await first.boundingBox(), b=await last.boundingBox()
+    const rect=await page.evaluate(()=>({x:scrollX,y:scrollY,w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight}))
+    const left=Math.max(0,Math.min(a.x,b.x)+rect.x-10), top=Math.max(0,Math.min(a.y,b.y)+rect.y-10)
+    const right=Math.min(rect.w,Math.max(a.x+a.width,b.x+b.width)+rect.x+10)
+    const bottom=Math.min(rect.h,Math.max(a.y+a.height,b.y+b.height)+rect.y+(name==='08-xuat-ban-ro-net'?3:8))
+    await page.screenshot({path:resolve(images,name+suffix+'.png'),clip:{x:left,y:top,width:right-left,height:bottom-top},fullPage:true,style:'.admin-sidebar,[data-testid="admin-toast"]{visibility:hidden!important}'})
+    }
+    await page.setViewportSize(prior)
+  }
   const toast = page.getByTestId('admin-toast')
   async function checkToast(text, tone) {
     await toast.filter({ hasText: text }).waitFor({ state: 'visible', timeout: 5500 })
@@ -195,6 +212,9 @@ try {
   await page.locator('[contenteditable=true]').first().fill('Write the article in English and cite the verified source.')
   await page.getByRole('button', { name: 'Đóng thông báo' }).click()
   await page.evaluate(() => window.scrollTo(0, 0))
+  await page.setViewportSize({width:700,height:960})
+  await region('v7-viet-nhap', page.locator('label').filter({has:title}), page.locator('label').filter({has:page.getByLabel('Tóm tắt',{exact:true})}))
+  await page.setViewportSize({width:1280,height:760})
   await take('01-viet-bai')
   await save.click()
   await page.waitForURL(site + '/admin/content/1')
@@ -264,6 +284,8 @@ try {
   await page.getByRole('group',{name:'Thư viện ảnh'}).locator('select').selectOption({label:'Ảnh minh họa bản tin · Công khai'})
   await page.getByLabel('Văn bản thay thế').fill('Illustration for a sample research seminar')
   await page.getByLabel('Chú thích ảnh').fill('Example image for the CMS guide.')
+  await page.setViewportSize({width:700,height:960})
+  await region('v7-anh-bia', page.locator('label').filter({has:page.getByLabel('Văn bản thay thế')}), page.getByRole('button',{name:'Áp dụng ảnh bìa'}).locator('..'))
   if(images) await page.getByRole('group',{name:'Thư viện ảnh'}).screenshot({path:resolve(images,'07-gan-anh-bia.png')})
   await page.getByRole('button',{name:'Áp dụng ảnh bìa'}).click()
   await save.click()
@@ -273,6 +295,8 @@ try {
   const published=page.getByRole('link',{name:'Mở bài công khai'})
   await published.waitFor({timeout:8000})
   if(images) await page.locator('.admin-panel').filter({has:page.getByRole('heading',{name:'Quy trình',exact:true})}).screenshot({path:resolve(images,'08-xuat-ban.png')})
+  const workflow=page.locator('.admin-panel').filter({has:page.getByRole('heading',{name:'Quy trình',exact:true})})
+  await region('08-xuat-ban-ro-net',workflow.getByRole('heading'),workflow.getByRole('button',{name:'Gỡ xuất bản'}).locator('..'))
   const href=await published.getAttribute('href')
   const guest=await context.newPage(); await wire(guest)
   await context.clearCookies()
@@ -291,44 +315,80 @@ try {
   await page.goto(site+'/admin/guide/thu-vien')
   await page.waitForURL(site+'/admin/login')
   await signIn('cms-fixture@example.invalid')
-  await page.goto(site+'/admin/guide')
+  await page.setViewportSize({width:700,height:960})
+  await page.goto(site+'/admin/pages/about')
+  const pageTitle=page.getByLabel('Tiêu đề đầu trang')
+  await pageTitle.fill('About Petroleum Engineering')
+  const titleLabel=page.locator('label').filter({has:pageTitle})
+  const summaryLabel=page.locator('label').filter({has:page.getByLabel('Mô tả',{exact:true})})
+  await region('v7-chinh-sua-trang',titleLabel,summaryLabel)
+  const mode=page.getByLabel('Phiên bản xem trước')
+  await mode.waitFor()
+  await region('v7-luu-trang',page.getByRole('button',{name:'Lưu bản nháp',exact:true}).locator('..'),page.locator('label').filter({has:mode}))
+  if(process.env.QA_CAPTURE_ONLY==='yes'){console.log('Captured five focused UI screenshot sources.')}
+  else {
+  const root='/admin/guide', pages=root+'/quan-ly-trang', posts=root+'/dang-bai'
+  await page.goto(site+root)
+  await page.waitForURL(site+pages)
   const nav=page.getByRole('navigation',{name:'Chuyên mục hướng dẫn'})
-  await page.getByRole('heading',{name:'Đăng tin tiếng Anh đầu tiên'}).waitFor()
-  assert.equal(await page.locator('#ban-nhap').count(),0)
-  await nav.getByRole('link',{name:'Thư viện tệp',exact:true}).click()
-  await page.waitForURL(site+'/admin/guide/thu-vien')
-  await page.getByRole('heading',{name:'Thư viện tệp',exact:true}).waitFor()
-  await nav.getByRole('link',{name:'Soạn thảo và ảnh bìa'}).click()
-  await page.getByRole('heading',{name:'Định dạng bài và gắn ảnh bìa'}).waitFor()
-  await page.goBack(); await page.getByRole('heading',{name:'Thư viện tệp',exact:true}).waitFor()
-  await page.reload(); await page.getByRole('heading',{name:'Thư viện tệp',exact:true}).waitFor()
-  await page.goto(site+'/admin/guide#hoc-thuat')
-  await page.waitForURL(site+'/admin/guide/hoc-thuat')
-  await page.getByRole('heading',{name:'Học thuật và minh chứng'}).waitFor()
+  assert.deepEqual(await nav.getByRole('link').allTextContents(),['Chỉnh sửa trang','Viết và đăng bài'])
+  await nav.getByRole('link',{name:'Viết và đăng bài'}).click()
+  await page.waitForURL(site+posts)
+  await page.goBack(); await page.waitForURL(site+pages)
+  await page.reload(); await page.getByRole('heading',{name:'Chỉnh sửa trang',exact:true}).waitFor()
   for (const width of [320,390,768,1280]) {
     await page.setViewportSize({width,height:844})
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1))
+    for (const [route,count] of [[pages,2],[posts,3]]) {
+      await page.goto(site+route)
+      await page.waitForURL(site+route)
+      assert.equal(await nav.locator('a[aria-current=page]').count(),1)
+      assert.equal(await nav.getByRole('link').count(),2)
+      assert.ok(await nav.getByRole('link').first().isVisible() && await nav.getByRole('link').last().isVisible())
+      const all=page.locator('.guide-shell figure img')
+      assert.equal(await all.count(),count)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),'guide overflows width '+width)
+      for(const img of await all.all()){
+        await img.scrollIntoViewIfNeeded()
+        const frame=await img.evaluate(async i=>{
+          await i.decode()
+          const b=i.getBoundingClientRect(), a=i.closest('a').getBoundingClientRect()
+          return {name:new URL(i.currentSrc).pathname,complete:i.complete,nw:i.naturalWidth,nh:i.naturalHeight,
+            w:Math.round(b.width),h:Math.round(b.height),overlap:b.top<innerHeight && b.bottom>0,
+            fit:b.x>=0 && b.right<=innerWidth+1,badAnchor:Math.abs(a.width-b.width)>2}
+        })
+        console.log('GUIDE-IMAGE '+width+' '+JSON.stringify(frame))
+        assert.ok(frame.complete && frame.nw>=250 && frame.nh>=115 && frame.overlap && frame.fit && !frame.badAnchor,JSON.stringify(frame))
+        assert.ok(frame.w>=195 && frame.h>=80 && frame.h/frame.w<1.10,'bad visible size '+JSON.stringify(frame))
+        assert.ok(Math.abs(frame.w/frame.h-frame.nw/frame.nh)<0.08,'distorted '+JSON.stringify(frame))
+        assert.equal(frame.name.endsWith('-mobile.webp'),width<=480)
+      }
+      if(images && [390,1280].includes(width)) {
+        await page.locator('.guide-shell').scrollIntoViewIfNeeded()
+        await page.evaluate(()=>window.scrollTo(0,0))
+        await take('guide-'+route.split('/').pop()+'-'+width)
+      }
+    }
   }
-  if(images) await take('10-tab-may-tinh')
-  await page.setViewportSize({width:390,height:844})
-  await nav.locator('summary').click()
-  await nav.getByRole('link',{name:'Bản nháp',exact:true}).click()
-  await page.waitForURL(site+'/admin/guide/ban-nhap')
-  assert.equal(await nav.locator('details').getAttribute('open'),null)
-  if(images) { await nav.locator('summary').click(); await take('11-tab-dien-thoai'); await nav.locator('summary').click() }
-  assert.equal(await page.locator('#ban-nhap figure').count(), 4)
-  const screenshots = await page.locator('#ban-nhap img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')))
-  for (const src of screenshots) assert.equal((await page.goto(site + src)).status(), 200)
+  for(const [old,target] of [['/xuat-ban',posts],['/ban-nhap',posts],['/thu-vien',posts],['/website',pages],['/hoc-thuat',pages],['#bat-dau-tin-tuc',posts],['#thu-vien',posts],['#phien-ban',pages],['#website',pages]]) {
+    await page.goto(site+root+old); await page.waitForURL(site+target)
+  }
   await context.clearCookies()
+  for(const path of [root,pages,posts,root+'/xuat-ban',root+'/website']){
+    const guard=await fetch(local+path,{redirect:'manual',headers:{host:siteHost,'x-forwarded-host':siteHost,'x-forwarded-proto':'https'}})
+    assert.ok([302,303].includes(guard.status),path+' should redirect directly')
+    assert.equal(new URL(guard.headers.get('location'),site).pathname,'/admin/login')
+    console.log('GUEST '+path+' -> '+guard.status+' /admin/login')
+    await page.goto(site+path); await page.waitForURL(site+'/admin/login')
+  }
   await signIn('editor@example.invalid')
-  await page.goto(site+'/admin/guide/website'); await page.waitForURL(site+'/admin/guide')
-  assert.equal(await page.getByRole('navigation',{name:'Chuyên mục hướng dẫn'}).locator('a[href="/admin/guide/website"]').count(),0)
-  await page.goto(site+'/admin/guide#website')
-  await page.waitForURL(site+'/admin/guide')
-  await page.goto(site+'/admin/guide/xuat-ban')
-  await page.getByText('Bạn có thể lưu và xem trước bản nháp.',{exact:false}).waitFor()
-  console.log('PASS guide: desktop/mobile, separate topics, history, deep links, role scope, old hashes, uploads, cover, publication and public guest rendering.')
+  await page.goto(site+posts)
+  await page.getByText('Tài khoản biên tập không có nút Xuất bản.',{exact:false}).waitFor()
+  assert.equal(await page.locator('.guide-shell figure img').count(),2)
+  await page.goto(site+pages)
+  await page.getByText('Tài khoản biên tập chỉ lưu nháp.',{exact:false}).waitFor()
+  console.log('PASS guide: 2 tasks, 4 widths, 20 image decodes + visible geometry, desktop/mobile sources, guest/editor/admin, legacy redirects, history, cover and real guest article.')
   console.log('PASS Chromium: create/read/update/archive success and errors, required input, route persistence, preview and mobile toast.')
+  }
 } finally {
   await chrome?.close()
   tls.close()

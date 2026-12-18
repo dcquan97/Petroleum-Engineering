@@ -1,24 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { guideTopics, guidePath, legacyGuidePath, visibleGuideTopics } from '../shared/guide.ts'
-test('Each guide topic has a standalone protected page and a unique URL', () => {
-  assert.equal(guideTopics.length, 12)
-  assert.equal(new Set(guideTopics.map(t => guidePath(t.slug))).size, guideTopics.length)
-  for (const { slug } of guideTopics) {
-    const source = readFileSync(new URL('../app/pages/admin/guide/' + (slug || 'index') + '.vue', import.meta.url), 'utf8')
+import { guideTopics, guidePath, legacyGuidePath } from '../shared/guide.ts'
+test('Only the two editorial tasks have guide tabs; both have protected pages', () => {
+  assert.deepEqual(guideTopics.map(t=>t.label), ['Chỉnh sửa trang','Viết và đăng bài'])
+  for (const t of guideTopics) {
+    const source=readFileSync(new URL('../app/pages/admin/guide/'+t.slug+'.vue', import.meta.url),'utf8')
     assert.match(source, /middleware: 'admin-auth'/)
-    assert.match(source, /<h2[ >]/)
+    assert.match(source, /canPublish\(identity\?\.role\)/)
+    assert.ok(source.includes('<h2 ') && source.includes('AdminGuideIllustration'))
   }
 })
-test('Legacy bookmarks resolve only to known guide pages, within role', () => {
-  assert.equal(legacyGuidePath('#bat-dau-tin-tuc', 'editor'), '/admin/guide')
-  assert.equal(legacyGuidePath('#thu-vien', 'editor'), '/admin/guide/thu-vien')
-  assert.equal(legacyGuidePath('#website', 'editor'), '/admin/guide')
-  assert.equal(legacyGuidePath('#website', 'site_admin'), '/admin/guide/website')
-  assert.equal(legacyGuidePath('#../../admin/website', 'site_admin'), undefined)
-  for (const role of [undefined, 'editor', 'publisher']) {
-    assert.ok(!visibleGuideTopics(role).some(t => t.slug === 'website'))
-  }
-  assert.equal(visibleGuideTopics('site_admin').length, guideTopics.length)
+test('Existing bookmarks and fragments resolve only to the two approved guides', () => {
+  for (const slug of ['phien','tong-quan','phien-ban','hoc-thuat','website','quan-ly-trang']) assert.equal(legacyGuidePath('#'+slug),guidePath('quan-ly-trang'))
+  for (const slug of ['noi-dung','soan-thao','thu-vien','ban-nhap','xuat-ban','bat-dau-tin-tuc']) assert.equal(legacyGuidePath('#'+slug),guidePath('dang-bai'))
+  for(const slug of ['','#../../admin/website','#constructor','#https://other.invalid']) assert.equal(legacyGuidePath(slug),undefined)
 })

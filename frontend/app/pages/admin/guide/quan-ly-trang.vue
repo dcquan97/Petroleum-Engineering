@@ -2,19 +2,19 @@
 import { canPublish } from '#shared/admin'
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 const { identity } = useAdminApi()
-const publishing = computed(() => canPublish(identity.value?.role))
 </script>
-
 <template>
-  <section id="quan-ly-trang" class="admin-panel">
-      <h2 class="text-xl font-semibold">Quản lý 11 trang cố định</h2>
-      <ol class="list-decimal space-y-2 pl-5">
-        <li>Mở <NuxtLink to="/admin/pages" class="site-text-link">Quản lý trang</NuxtLink> và chọn tuyến. Nếu tuyến chưa có bản nháp, lần lưu đầu sẽ tạo bản nháp cho tuyến đó. Nếu bản nháp đã lưu trữ, chọn khôi phục trước.</li>
-        <li>Sửa tiêu đề, mô tả và các đoạn văn bổ sung. Với trang chủ, có thể đổi nhãn và ảnh PNG ở đầu trang, sửa tối đa ba nút và sáu thẻ năng lực, rồi sắp xếp hoặc ẩn các khối bên dưới. Khi khối chỉ số được bật, xếp hạng và mốc thành lập hiển thị trạng thái cần xác minh.</li>
-        <li>Chuyển giữa bản đang chỉnh sửa và bản đã xuất bản, rồi đổi kích thước xem trước. Khi chưa có bản xuất bản, chế độ đó hiển thị nội dung mặc định. Các liên kết trong khung xem trước được vô hiệu hóa. Có thể xem trước ảnh PNG riêng tư của site sau khi chọn ảnh và nhập văn bản thay thế. Hãy xuất bản ảnh trong thư viện trước khi xuất bản trang.</li>
-        <li>Lưu bản nháp để có thể tải lại và tiếp tục sửa. Nếu có xung đột phiên bản, đối chiếu thay đổi đang nhập rồi chọn tải lại bản đã lưu.</li>
-        <li>Nếu cần hoàn tác, chọn một mục trong <strong>Lịch sử phiên bản</strong> và khôi phục vào bản nháp.</li>
-        <li v-if="publishing">Sau khi kiểm tra bản nháp đã lưu, chọn <strong>Xuất bản</strong>. Thao tác này đưa bản nháp hiện tại lên website, kể cả bản nháp vừa được khôi phục từ lịch sử.</li>
-      </ol>
-    </section>
+  <section class="admin-panel" aria-labelledby="guide-pages-title">
+    <h2 id="guide-pages-title" class="text-xl font-semibold">Chỉnh sửa trang</h2>
+    <p>Dùng khi muốn cập nhật một trang có sẵn, chẳng hạn trang giới thiệu. Lưu nháp không thay đổi trang người đọc đang thấy.</p>
+    <ol class="guide-steps">
+      <li><h3>Mở đúng trang</h3><p>Vào <NuxtLink class="site-text-link" to="/admin/pages">Quản lý trang</NuxtLink>, nhìn đường dẫn dưới tên trang rồi chọn trang cần sửa. Nếu chưa có bản nháp, lần lưu đầu tiên sẽ tạo bản nháp.</p></li>
+      <li><h3>Sửa nội dung và xem trước</h3><p>Sửa tiêu đề, mô tả hoặc nội dung bổ sung bằng tiếng Anh; dùng một dòng trống để tách đoạn. Ở <strong>Phiên bản xem trước</strong>, chọn <strong>Bản đang chỉnh sửa</strong> để xem thay đổi trước khi lưu.</p>
+        <AdminGuideIllustration image="v7-chinh-sua-trang" alt="Hai ô Tiêu đề đầu trang và Mô tả trong trình sửa trang giới thiệu." caption="Đổi tiêu đề và phần giới thiệu ngay trong hai ô này." /></li>
+      <li><h3>Lưu và kiểm tra bản nháp</h3><p>Chọn <strong>Lưu bản nháp</strong> và chờ “Đã lưu bản nháp”. Nếu có báo lỗi, giữ lại phần vừa nhập và xử lý theo thông báo trước khi tải lại.</p>
+        <AdminGuideIllustration image="v7-luu-trang" alt="Nút Lưu bản nháp, trạng thái xuất bản và lựa chọn phiên bản xem trước." caption="Lưu bản nháp trước; xem trạng thái để biết trang đã được công khai hay chưa." /></li>
+      <li><h3>Đưa thay đổi lên website</h3><p v-if="canPublish(identity?.role)">Kiểm tra bản nháp đã lưu, chọn <strong>Xuất bản</strong> rồi xác nhận. Mở đường dẫn của trang ở cửa sổ không đăng nhập để kiểm tra nội dung mới.</p>
+        <p v-else>Tài khoản biên tập chỉ lưu nháp. Gửi tên và đường dẫn của trang cho người có quyền xuất bản; sau khi được duyệt, mở lại trang công khai để kiểm tra.</p></li>
+    </ol>
+  </section>
 </template>

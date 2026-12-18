@@ -73,6 +73,11 @@ globalThis.fetch = async function(input, init) {
   }
   if (asset && path === '/api/v1/admin/media/1/file') return new Response(imageBytes, { headers: { 'Content-Type': 'image/png' } })
   const data = typeof init?.body === 'string' ? JSON.parse(init.body) : {}
+  if (method === 'GET' && path === '/api/v1/admin/pages') return json({pages:{about:'draft'}})
+  if (method === 'GET' && path === '/api/v1/admin/pages/about') return json({
+    item: {id:51, kind:'page', slug:'about', status:'draft', version:2, title:'About the programme', summary:'A guide for prospective students.', body:'Programme overview.', visualLayout:{version:1,bodyVisible:true}},
+    archived:false,published:null,website:null,collection:{records:[]}
+  })
   if (path === '/api/v1/admin/content') {
     if (method === 'GET') {
       if (url.searchParams.get('q') === 'fixture-list-error') return json({ error: 'upstream_unavailable' }, 503)

@@ -87,7 +87,6 @@ onMounted(() => load())
 <template>
   <section class="space-y-5">
     <h1 class="admin-heading">Thư viện tệp</h1>
-    <NuxtLink to="/admin/guide/thu-vien" class="site-text-link inline-flex min-h-11 items-center">Hướng dẫn thư viện và quyền công khai</NuxtLink>
     <p v-if="error">{{ error }}</p>
     <p v-if="notice">{{ notice }}</p>
     <form class="admin-panel admin-form max-w-3xl" @submit.prevent="upload">

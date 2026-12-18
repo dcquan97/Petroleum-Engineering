@@ -45,6 +45,7 @@ onBeforeUnmount(() => { mounted = false })
 <template>
   <section class="space-y-5">
     <h1 class="admin-heading">Quản lý trang</h1>
+    <NuxtLink class="site-text-link" to="/admin/guide/quan-ly-trang">Hướng dẫn chỉnh sửa trang</NuxtLink>
     <AdminSkeleton v-if="loading" />
     <p v-else-if="!identity">Phiên đã hết hạn. <NuxtLink to="/admin/login">Đăng nhập</NuxtLink></p>
     <div v-else-if="error" class="space-y-2">

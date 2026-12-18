@@ -154,7 +154,6 @@ onMounted(() => {
 <template>
   <section class="space-y-5">
     <h1 class="admin-heading">Website và menu</h1>
-    <NuxtLink to="/admin/guide/website" class="site-text-link inline-flex min-h-11 items-center">Hướng dẫn cài đặt website</NuxtLink>
     <p v-if="!active && !loading" role="status">Cần phiên site admin còn hiệu lực. <NuxtLink to="/admin/login" class="site-text-link">Đăng nhập</NuxtLink></p>
     <AdminSkeleton v-if="loading" />
     <p v-if="error">{{ error }}</p>

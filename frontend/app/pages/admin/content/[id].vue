@@ -338,8 +338,7 @@ onMounted(() => { if (!creating) void load() })
         {{ saving ? 'Đang lưu…' : dirty || creating ? 'Chưa lưu' : 'Đã lưu' }}
       </span>
     </div>
-    <NuxtLink v-if="academicKind" to="/admin/guide/hoc-thuat" class="site-text-link">Hướng dẫn duyệt minh chứng</NuxtLink>
-    <NuxtLink v-else to="/admin/guide/ban-nhap" class="site-text-link">Hướng dẫn biên tập</NuxtLink>
+    <NuxtLink v-if="!academicKind" :to="activeKind === 'page' ? '/admin/guide/quan-ly-trang' : '/admin/guide/dang-bai'" class="site-text-link">Hướng dẫn biên tập</NuxtLink>
     <p v-if="error">{{ error }}</p>
     <button v-if="conflict" class="admin-button" type="button" :disabled="working" @click="reloadConflictedDraft">Tải bản mới nhất</button>
     <p v-if="notice">{{ notice }}</p>
@@ -461,7 +460,7 @@ onMounted(() => { if (!creating) void load() })
             Xóa bản nháp
           </button>
         </div>
-        <NuxtLink to="/admin/guide/xuat-ban" class="site-text-link">Hướng dẫn duyệt và xuất bản</NuxtLink>
+        <NuxtLink v-if="!academicKind" :to="activeKind === 'page' ? '/admin/guide/quan-ly-trang' : '/admin/guide/dang-bai'" class="site-text-link">Hướng dẫn duyệt và xuất bản</NuxtLink>
       </div>
     </div>
 
