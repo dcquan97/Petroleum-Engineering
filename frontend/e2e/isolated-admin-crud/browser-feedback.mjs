@@ -51,6 +51,7 @@ try {
     '--no-sandbox', '--no-proxy-server', '--disable-background-networking',
   ] })
   const context = await chrome.newContext()
+  context.setDefaultTimeout(10000)
   const page = await context.newPage()
   // The browser remains on the genuine logical HTTPS origin for cookies,
   // redirects and browser-generated Origin headers. Fulfil its network requests
@@ -66,7 +67,7 @@ try {
     try {
       const output = await new Promise((good, bad) => {
         const headers = { ...req.headers, Host: siteHost }
-        const body = req.postData
+        const body = req.postDataEntries?.length && req.postDataEntries.every(e => e.bytes) ? Buffer.concat(req.postDataEntries.map(e => Buffer.from(e.bytes, 'base64'))) : req.postData
         if (body && !Object.keys(headers).some(name => name.toLowerCase() === 'content-length')) headers['Content-Length'] = Buffer.byteLength(body)
         const forwarded = tlsRequest({ host: '127.0.0.1', port: loopback, servername: siteHost, ca: cert,
           path: u.pathname + u.search, method: req.method, headers }, incoming => {
@@ -239,10 +240,94 @@ try {
   await page.getByText('Chưa có tệp.').waitFor()
   await page.getByRole('button', { name: 'Tải lại thư viện', exact: true }).click()
   await checkToast('Đã tải lại thư viện.', 'success')
-  await page.goto(site + '/admin/guide')
+  // Synthetic cover from intake to public view (all network responses local).
+  await page.setViewportSize({ width: 1200, height: 820 })
+  await page.getByLabel('Nhãn tệp').fill('Ảnh minh họa bản tin')
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width=480; c.height=160
+    const x=c.getContext('2d'); x.fillStyle='#0d4657'; x.fillRect(0,0,480,160)
+    x.fillStyle='#91e3db'; x.fillRect(28,38,4,85); x.font='bold 26px sans-serif'
+    x.fillText('RESEARCH SEMINAR',48,82); x.font='15px sans-serif'; x.fillText('Sample illustration · CMS guide',49,109)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('input[type=file]').setInputFiles({name:'sample-seminar.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+  await page.getByRole('button',{name:'Tải lên',exact:true}).click()
+  await checkToast('Đã tải lên ở chế độ riêng tư.', 'success')
+  await take('06-tai-anh')
+  await page.getByRole('button',{name:'Xuất bản ảnh',exact:true}).click()
+  await checkToast('Đã xuất bản ảnh.', 'success')
+  await page.goto(site+'/admin/content/new')
+  await title.fill('Research seminar: sample for editors')
+  await page.getByLabel('Tóm tắt',{exact:true}).fill('This is a fictional example for the Petroleum editorial handbook.')
+  await page.locator('[contenteditable=true]').first().fill('A sample paragraph for checking the article layout.')
+  await page.getByRole('button',{name:'Chọn ảnh bìa'}).click()
+  await page.getByRole('group',{name:'Thư viện ảnh'}).locator('select').selectOption({label:'Ảnh minh họa bản tin · Công khai'})
+  await page.getByLabel('Văn bản thay thế').fill('Illustration for a sample research seminar')
+  await page.getByLabel('Chú thích ảnh').fill('Example image for the CMS guide.')
+  if(images) await page.getByRole('group',{name:'Thư viện ảnh'}).screenshot({path:resolve(images,'07-gan-anh-bia.png')})
+  await page.getByRole('button',{name:'Áp dụng ảnh bìa'}).click()
+  await save.click()
+  await page.waitForURL(site+'/admin/content/1')
+  await page.getByRole('button',{name:'Xuất bản',exact:true}).click()
+  await checkToast('Đã xuất bản.', 'success')
+  const published=page.getByRole('link',{name:'Mở bài công khai'})
+  await published.waitFor({timeout:8000})
+  if(images) await page.locator('.admin-panel').filter({has:page.getByRole('heading',{name:'Quy trình',exact:true})}).screenshot({path:resolve(images,'08-xuat-ban.png')})
+  const href=await published.getAttribute('href')
+  const guest=await context.newPage(); await wire(guest)
+  await context.clearCookies()
+  await guest.goto(new URL(href,site).href)
+  await guest.getByRole('heading',{name:'Research seminar: sample for editors'}).waitFor()
+  await guest.getByAltText('Illustration for a sample research seminar').waitFor()
+  assert.ok(await guest.getByAltText('Illustration for a sample research seminar').evaluate(i=>i.complete && i.naturalWidth>0))
+  if(images) await guest.screenshot({path:resolve(images,'09-kiem-tra-bai.png')})
+  await guest.close()
+  async function signIn(email) {
+    await page.goto(site+'/admin/login'); await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Mật khẩu').fill('SyntheticPassphrase1')
+    await page.getByRole('button',{name:'Đăng nhập',exact:true}).click()
+    await page.waitForURL(site+'/admin/content')
+  }
+  await page.goto(site+'/admin/guide/thu-vien')
+  await page.waitForURL(site+'/admin/login')
+  await signIn('cms-fixture@example.invalid')
+  await page.goto(site+'/admin/guide')
+  const nav=page.getByRole('navigation',{name:'Chuyên mục hướng dẫn'})
+  await page.getByRole('heading',{name:'Đăng tin tiếng Anh đầu tiên'}).waitFor()
+  assert.equal(await page.locator('#ban-nhap').count(),0)
+  await nav.getByRole('link',{name:'Thư viện tệp',exact:true}).click()
+  await page.waitForURL(site+'/admin/guide/thu-vien')
+  await page.getByRole('heading',{name:'Thư viện tệp',exact:true}).waitFor()
+  await nav.getByRole('link',{name:'Soạn thảo và ảnh bìa'}).click()
+  await page.getByRole('heading',{name:'Định dạng bài và gắn ảnh bìa'}).waitFor()
+  await page.goBack(); await page.getByRole('heading',{name:'Thư viện tệp',exact:true}).waitFor()
+  await page.reload(); await page.getByRole('heading',{name:'Thư viện tệp',exact:true}).waitFor()
+  await page.goto(site+'/admin/guide#hoc-thuat')
+  await page.waitForURL(site+'/admin/guide/hoc-thuat')
+  await page.getByRole('heading',{name:'Học thuật và minh chứng'}).waitFor()
+  for (const width of [320,390,768,1280]) {
+    await page.setViewportSize({width,height:844})
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1))
+  }
+  if(images) await take('10-tab-may-tinh')
+  await page.setViewportSize({width:390,height:844})
+  await nav.locator('summary').click()
+  await nav.getByRole('link',{name:'Bản nháp',exact:true}).click()
+  await page.waitForURL(site+'/admin/guide/ban-nhap')
+  assert.equal(await nav.locator('details').getAttribute('open'),null)
+  if(images) { await nav.locator('summary').click(); await take('11-tab-dien-thoai'); await nav.locator('summary').click() }
   assert.equal(await page.locator('#ban-nhap figure').count(), 4)
   const screenshots = await page.locator('#ban-nhap img').evaluateAll(imgs => imgs.map(i => i.getAttribute('src')))
   for (const src of screenshots) assert.equal((await page.goto(site + src)).status(), 200)
+  await context.clearCookies()
+  await signIn('editor@example.invalid')
+  await page.goto(site+'/admin/guide/website'); await page.waitForURL(site+'/admin/guide')
+  assert.equal(await page.getByRole('navigation',{name:'Chuyên mục hướng dẫn'}).locator('a[href="/admin/guide/website"]').count(),0)
+  await page.goto(site+'/admin/guide#website')
+  await page.waitForURL(site+'/admin/guide')
+  await page.goto(site+'/admin/guide/xuat-ban')
+  await page.getByText('Bạn có thể lưu và xem trước bản nháp.',{exact:false}).waitFor()
+  console.log('PASS guide: desktop/mobile, separate topics, history, deep links, role scope, old hashes, uploads, cover, publication and public guest rendering.')
   console.log('PASS Chromium: create/read/update/archive success and errors, required input, route persistence, preview and mobile toast.')
 } finally {
   await chrome?.close()

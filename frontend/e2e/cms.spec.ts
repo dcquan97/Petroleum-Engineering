@@ -23,7 +23,7 @@ test('public screens and the login form fit phone, tablet and desktop widths', a
 })
 
 test('anonymous browser cannot reach content, editor, guide or admin API', async ({ page, request }) => {
-  for (const path of ['/admin', '/admin/content', '/admin/content/new', '/admin/content/1', '/admin/guide']) {
+  for (const path of ['/admin', '/admin/content', '/admin/content/new', '/admin/content/1', '/admin/guide', '/admin/guide/website']) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/admin\/login$/)
     await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
@@ -70,7 +70,7 @@ test('publisher can draft, preview, publish, edit, unpublish and log out', async
     }
     await adminNav.getByRole('link', { name: 'Hướng dẫn sử dụng', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Hướng dẫn sử dụng' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Tính năng đang chờ' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Đăng tin tiếng Anh đầu tiên' })).toBeVisible()
     for (const width of widths) {
       await page.setViewportSize({ width, height: 920 })
       await fitsViewport(page)

@@ -29,7 +29,7 @@ const secondary = computed(() => [
   { to: '/admin/pages', label: 'Quản lý trang', icon: '▣', current: route.path === '/admin/pages' || route.path.startsWith('/admin/pages/') },
   { to: '/admin/content?scope=academic', label: 'Học thuật', icon: '◇', current: academic.value },
   ...(identity.value?.role === 'site_admin' ? [{ to: '/admin/website', label: 'Website và menu', icon: '⚙', current: route.path === '/admin/website' }] : []),
-  { to: '/admin/guide', label: 'Hướng dẫn sử dụng', icon: '?', current: route.path === '/admin/guide' },
+  { to: '/admin/guide', label: 'Hướng dẫn sử dụng', icon: '?', current: route.path === '/admin/guide' || route.path.startsWith('/admin/guide/') },
 ])
 const more = ref(false)
 const toggle = useTemplateRef<HTMLButtonElement>('toggle')

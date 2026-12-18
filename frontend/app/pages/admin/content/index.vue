@@ -104,8 +104,8 @@ onBeforeUnmount(() => {
       <h1 class="admin-heading">{{ academic ? 'Học thuật' : 'Nội dung' }}</h1>
       <NuxtLink :to="{ path: '/admin/content/new', query: academic ? { scope: 'academic' } : {} }" class="admin-button">Tạo bản nháp</NuxtLink>
     </div>
-    <NuxtLink v-if="academic" to="/admin/guide#hoc-thuat" class="site-text-link">Hướng dẫn duyệt minh chứng</NuxtLink>
-    <NuxtLink v-else to="/admin/guide#ban-nhap" class="site-text-link">Hướng dẫn tạo và sửa bản nháp</NuxtLink>
+    <NuxtLink v-if="academic" to="/admin/guide/hoc-thuat" class="site-text-link">Hướng dẫn duyệt minh chứng</NuxtLink>
+    <NuxtLink v-else to="/admin/guide/noi-dung" class="site-text-link">Hướng dẫn tìm và lọc nội dung</NuxtLink>
     <div class="parity-filters">
       <label>Tìm theo tiêu đề, slug hoặc tóm tắt <input v-model="filters.query" type="search" maxlength="180" placeholder="Nhập từ khóa…"></label>
       <label>Trạng thái <select v-model="filters.status"><option value="">Tất cả</option><option value="published">Đã xuất bản</option><option value="draft">Bản nháp</option></select></label>
