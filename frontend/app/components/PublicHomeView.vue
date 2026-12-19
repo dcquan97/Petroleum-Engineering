@@ -40,7 +40,9 @@ const ordered = computed(() => home.value.sections.filter(section => section.vis
     <section class="site-hero">
       <div class="hero-art">
         <img v-if="hero" :src="hero" :alt="home.heroAlt" fetchpriority="high" @error="failedHero = hero">
-        <img v-else src="/images/petroleum-lab.webp" width="1902" height="827" fetchpriority="high"
+        <img v-else src="/images/petroleum-lab.webp" width="1902" height="827"
+          srcset="/images/petroleum-lab-1100.webp 1100w, /images/petroleum-lab.webp 1902w"
+          sizes="(max-width: 460px) 870px, (max-width: 640px) 900px, 1902px" fetchpriority="high"
           class="hero-lab" alt="Illustration of two students checking a pressure gauge in a petroleum engineering laboratory">
       </div>
       <div class="site-container hero-grid">

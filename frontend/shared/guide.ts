@@ -6,11 +6,17 @@ export const guideTopics = [
 type GuideSlug = (typeof guideTopics)[number]['slug']
 export const guidePath = (slug: GuideSlug) => '/admin/guide/' + slug
 const legacyTopics: ReadonlyMap<string, GuideSlug> = new Map([
-  ...['quan-ly-trang', 'phien', 'tong-quan', 'phien-ban', 'hoc-thuat', 'website'].map(key => [key, 'quan-ly-trang'] as const),
-  ...['dang-bai', 'bat-dau-tin-tuc', 'noi-dung', 'ban-nhap', 'soan-thao', 'thu-vien', 'xuat-ban'].map(key => [key, 'dang-bai'] as const),
+  ...['phien', 'tong-quan', 'phien-ban', 'hoc-thuat', 'website'].map(key => [key, 'quan-ly-trang'] as const),
+  ...['noi-dung', 'ban-nhap', 'soan-thao', 'thu-vien', 'xuat-ban'].map(key => [key, 'dang-bai'] as const),
 ])
+
+export function legacyGuideRoute(slug: unknown) {
+  const match = typeof slug === 'string' ? legacyTopics.get(slug) : undefined
+  return match ? guidePath(match) : undefined
+}
+
 export function legacyGuidePath(hash: string) {
   const key = hash.startsWith('#') ? hash.slice(1) : hash
-  const match = legacyTopics.get(key)
-  return match ? guidePath(match) : undefined
+  if (key === 'quan-ly-trang' || key === 'dang-bai') return guidePath(key)
+  return key === 'bat-dau-tin-tuc' ? guidePath('dang-bai') : legacyGuideRoute(key)
 }
